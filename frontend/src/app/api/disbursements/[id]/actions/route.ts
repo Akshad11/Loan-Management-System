@@ -39,6 +39,39 @@ export async function POST(
       return NextResponse.json({ error: 'Disbursement not found' }, { status: 404 });
     }
 
+    if (action === 'ADD_BENEFICIARY') {
+      const ben = body.beneficiary;
+      if (!ben || !ben.beneficiaryName || !ben.accountNumber || !ben.ifscCode) {
+        return NextResponse.json({ error: 'Missing required beneficiary fields' }, { status: 400 });
+      }
+      await prisma.disbursementBeneficiary.create({
+        data: {
+          id: ben.id || undefined,
+          disbursementId: disbursement.id,
+          beneficiaryType: ben.beneficiaryType || 'PRIMARY_BORROWER',
+          beneficiaryName: ben.beneficiaryName,
+          bankName: ben.bankName || '',
+          accountNumber: ben.accountNumber,
+          accountNumberMasked: ben.accountNumberMasked || `****${String(ben.accountNumber).slice(-4)}`,
+          ifscCode: ben.ifscCode,
+          accountType: ben.accountType || 'SAVINGS',
+          verificationStatus: ben.verificationStatus || 'VERIFIED',
+          verificationSource: ben.verificationSource || 'KYC_BANK_PROOF',
+        },
+      });
+
+      const updated = await prisma.disbursement.findUnique({
+        where: { id },
+        include: {
+          requests: true,
+          beneficiaries: true,
+          transactions: true,
+          history: { orderBy: { timestamp: 'desc' } },
+        },
+      });
+      return NextResponse.json(updated);
+    }
+
     const reqItem = disbursement.requests.find((r) => r.id === requestId);
     if (!reqItem) {
       return NextResponse.json({ error: 'Disbursement request not found' }, { status: 404 });

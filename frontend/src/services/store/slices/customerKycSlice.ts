@@ -320,6 +320,12 @@ export function archiveCustomer(ctx: LMSStoreContext, customerId: string, reason
   };
   ctx.customerHistory = [histEvent, ...ctx.customerHistory];
 
+  ctx.syncApi('/api/customers', 'PUT', {
+    id: customer.id,
+    status: 'ARCHIVED',
+    archivedReason: reason,
+  });
+
   logAudit(ctx, {
     entityType: 'USER',
     entityId: customer.id,
@@ -357,6 +363,12 @@ export function restoreCustomer(ctx: LMSStoreContext, customerId: string, reason
     module: 'CUSTOMERS',
   };
   ctx.customerHistory = [histEvent, ...ctx.customerHistory];
+
+  ctx.syncApi('/api/customers', 'PUT', {
+    id: customer.id,
+    status: 'ACTIVE',
+    archivedReason: null,
+  });
 
   logAudit(ctx, {
     entityType: 'USER',
@@ -697,6 +709,14 @@ export function rejectKyc(
       });
     });
 
+  ctx.syncApi('/api/kyc', 'PUT', {
+    id: kyc.id,
+    customerId: kyc.customerId,
+    panRecord: kyc.panRecord,
+    aadhaarRecord: kyc.aadhaarRecord,
+    status: kyc.status,
+  });
+
   ctx.notify();
   return kyc;
 }
@@ -775,6 +795,14 @@ export function requestKycAction(
       });
     });
 
+  ctx.syncApi('/api/kyc', 'PUT', {
+    id: kyc.id,
+    customerId: kyc.customerId,
+    panRecord: kyc.panRecord,
+    aadhaarRecord: kyc.aadhaarRecord,
+    status: kyc.status,
+  });
+
   ctx.notify();
   return kyc;
 }
@@ -804,6 +832,14 @@ export function updateKycRisk(
     id: kyc?.id,
     customerId,
     riskCategory,
+  });
+
+  ctx.syncApi('/api/kyc', 'PUT', {
+    id: kyc.id,
+    customerId: kyc.customerId,
+    panRecord: kyc.panRecord,
+    aadhaarRecord: kyc.aadhaarRecord,
+    status: kyc.status,
   });
 
   ctx.notify();
@@ -846,6 +882,14 @@ export function triggerGovernmentApiVerification(
   }
 
   kyc.updatedDate = now.toISOString().split('T')[0];
+  ctx.syncApi('/api/kyc', 'PUT', {
+    id: kyc.id,
+    customerId: kyc.customerId,
+    panRecord: kyc.panRecord,
+    aadhaarRecord: kyc.aadhaarRecord,
+    status: kyc.status,
+  });
+
   ctx.notify();
   return kyc;
 }

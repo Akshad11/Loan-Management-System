@@ -86,6 +86,21 @@ export function createUser(
   ctx.users = [newUser, ...ctx.users];
   recountRoleAndBranchUsers(ctx);
 
+  ctx.syncApi('/api/users', 'POST', {
+    id: newUser.id,
+    firstName: newUser.firstName,
+    lastName: newUser.lastName,
+    name: newUser.name,
+    employeeId: newUser.employeeId,
+    username: newUser.username,
+    email: newUser.email,
+    mobile: newUser.mobile,
+    roleId: newUser.roleId,
+    branchId: newUser.branchId,
+    department: newUser.department,
+    status: newUser.status,
+  });
+
   logAudit(ctx, {
     entityType: 'USER',
     entityId: newUser.id,
@@ -129,6 +144,14 @@ export function updateUser(
   ctx.users[index] = updatedUser;
   recountRoleAndBranchUsers(ctx);
 
+  ctx.syncApi('/api/users', 'PUT', {
+    id: userId,
+    ...updates,
+    firstName,
+    lastName,
+    name: fullName || prev.name,
+  });
+
   logAudit(ctx, {
     entityType: 'USER',
     entityId: updatedUser.id,
@@ -150,6 +173,8 @@ export function deactivateUser(ctx: LMSStoreContext, userId: string, reason: str
   user.updatedDate = new Date().toISOString().split('T')[0];
   recountRoleAndBranchUsers(ctx);
 
+  ctx.syncApi(`/api/users/${userId}/status`, 'PATCH', { status: 'INACTIVE', reason });
+
   logAudit(ctx, {
     entityType: 'USER',
     entityId: user.id,
@@ -169,6 +194,8 @@ export function reactivateUser(ctx: LMSStoreContext, userId: string, reason?: st
   user.status = 'ACTIVE';
   user.updatedDate = new Date().toISOString().split('T')[0];
   recountRoleAndBranchUsers(ctx);
+
+  ctx.syncApi(`/api/users/${userId}/status`, 'PATCH', { status: 'ACTIVE', reason });
 
   logAudit(ctx, {
     entityType: 'USER',
@@ -202,12 +229,21 @@ export function createRole(
     status: roleData.status,
     userCount: 0,
     permissionIds: roleData.permissionIds,
+    permissions: roleData.permissionIds,
     createdDate: now,
     updatedDate: now,
-    updatedBy: 'Siddharth Rao (EMP-001001)',
-  };
+    updatedBy: 'System Administrator',
+  } as any;
 
   ctx.roles = [...ctx.roles, newRole];
+
+  ctx.syncApi('/api/roles', 'POST', {
+    id: newRole.id,
+    code: newRole.code,
+    name: newRole.name,
+    description: newRole.description,
+    permissions: roleData.permissionIds,
+  });
 
   logAudit(ctx, {
     entityType: 'ROLE',
@@ -231,14 +267,25 @@ export function updateRole(
   if (index === -1) throw new Error('Role not found');
 
   const prev = ctx.roles[index];
+  const nextPermissions =
+    updates.permissionIds || (updates as any).permissions || prev.permissionIds || [];
+
   const updatedRole: Role = {
     ...prev,
     ...updates,
+    permissionIds: nextPermissions,
+    permissions: nextPermissions,
     updatedDate: new Date().toISOString().split('T')[0],
-    updatedBy: 'Siddharth Rao (EMP-001001)',
-  };
+    updatedBy: 'System Administrator',
+  } as any;
 
   ctx.roles[index] = updatedRole;
+
+  ctx.syncApi(`/api/roles/${roleId}`, 'PATCH', {
+    name: updatedRole.name,
+    description: updatedRole.description,
+    permissions: nextPermissions,
+  });
 
   logAudit(ctx, {
     entityType: 'ROLE',
@@ -334,6 +381,8 @@ export function createBranch(
 
   ctx.branches = [...ctx.branches, newBranch];
 
+  ctx.syncApi('/api/branches', 'POST', newBranch);
+
   logAudit(ctx, {
     entityType: 'BRANCH',
     entityId: newBranch.id,
@@ -367,6 +416,12 @@ export function updateBranch(
 
   ctx.branches[index] = updatedBranch;
 
+  ctx.syncApi('/api/branches', 'PUT', {
+    id: branchId,
+    ...updates,
+    reason,
+  });
+
   logAudit(ctx, {
     entityType: 'BRANCH',
     entityId: updatedBranch.id,
@@ -387,6 +442,8 @@ export function deactivateBranch(ctx: LMSStoreContext, branchId: string, reason:
   branch.status = 'INACTIVE';
   branch.updatedDate = new Date().toISOString().split('T')[0];
 
+  ctx.syncApi('/api/branches', 'PUT', { id: branchId, status: 'INACTIVE', reason });
+
   logAudit(ctx, {
     entityType: 'BRANCH',
     entityId: branch.id,
@@ -405,6 +462,8 @@ export function reactivateBranch(ctx: LMSStoreContext, branchId: string, reason?
 
   branch.status = 'ACTIVE';
   branch.updatedDate = new Date().toISOString().split('T')[0];
+
+  ctx.syncApi('/api/branches', 'PUT', { id: branchId, status: 'ACTIVE', reason });
 
   logAudit(ctx, {
     entityType: 'BRANCH',

@@ -123,7 +123,10 @@ export const DisbursementTable: React.FC<DisbursementTableProps> = ({
               const requestedAmount = latestReq ? latestReq.requestedAmount : d.remainingAmount;
               const isMaker = latestReq?.requestedByName?.trim().toLowerCase() === currentUser.name.trim().toLowerCase();
               const isAdmin = currentUser.roleName === 'System Administrator' || currentUser.roleName?.toLowerCase().includes('admin');
-              const canApproveThis = canApproveDisbursement && (!isMaker || isAdmin) && latestReq?.status === 'PENDING_APPROVAL';
+              const canApproveThis =
+                (canApproveDisbursement || latestReq?.assignedTo === currentUser.id) &&
+                (!isMaker || isAdmin) &&
+                latestReq?.status === 'PENDING_APPROVAL';
               const canExecuteThis = canExecuteDisbursement && (latestReq?.status === 'APPROVED' || latestReq?.status === 'FAILED');
 
               return (

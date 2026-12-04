@@ -129,6 +129,11 @@ export function assignCreditAssessment(
     details: `Credit assessment ${ca.assessmentNumber} assigned to ${officerName} by ${actor}.`,
   });
 
+  ctx.syncApi('/api/credit-assessment', 'PUT', {
+    id: ca.id,
+    status: ca.status,
+    assignedAssessorName: ca.assignedToName,
+  });
   ctx.notify();
   return ca;
 }
@@ -160,6 +165,10 @@ export function startCreditAssessment(
     notes: 'Underwriter initiated detailed financial and risk appraisal.',
   });
 
+  ctx.syncApi('/api/credit-assessment', 'PUT', {
+    id: ca.id,
+    status: ca.status,
+  });
   ctx.notify();
   return ca;
 }
@@ -177,6 +186,14 @@ export function updateCreditAssessment(
   recalculateCreditAssessment(ca);
   ca.updatedDate = new Date().toISOString().split('T')[0];
 
+  ctx.syncApi('/api/credit-assessment', 'PUT', {
+    id: ca.id,
+    recommendedAmount: ca.recommendedAmount,
+    recommendedTenureMonths: ca.recommendedTenureMonths,
+    recommendedInterestRate: ca.recommendedInterestRate,
+    foirPercentage: ca.postApplicationObligationRatio,
+    riskRating: (ca as any).riskRating || (ca as any).riskLevel,
+  });
   ctx.notify();
   return ca;
 }
@@ -208,6 +225,11 @@ export function addCreditObligation(
     notes: `Added ${obligationData.loanType} from ${obligationData.lenderName} with EMI ₹${obligationData.monthlyEmi.toLocaleString('en-IN')}.`,
   });
 
+  ctx.syncApi('/api/credit-assessment', 'PUT', {
+    id: ca.id,
+    obligations: ca.obligations,
+    foirPercentage: ca.postApplicationObligationRatio,
+  });
   ctx.notify();
   return newObligation;
 }
@@ -235,6 +257,11 @@ export function deleteCreditObligation(
     notes: `Removed obligation from ${removed.lenderName} (EMI: ₹${removed.monthlyEmi.toLocaleString('en-IN')}).`,
   });
 
+  ctx.syncApi('/api/credit-assessment', 'PUT', {
+    id: ca.id,
+    obligations: ca.obligations,
+    foirPercentage: ca.postApplicationObligationRatio,
+  });
   ctx.notify();
   return true;
 }
@@ -331,6 +358,10 @@ export function evaluateCreditRules(
     notes: `Automated rule engine evaluation: ${passedCount} Passed, ${warnCount} Warnings, ${failCount} Failed.`,
   });
 
+  ctx.syncApi('/api/credit-assessment', 'PUT', {
+    id: ca.id,
+    rulesEvaluated: ca.rules,
+  });
   ctx.notify();
   return evaluatedRules;
 }
@@ -367,6 +398,10 @@ export function addCreditCondition(
     notes: `Condition [${conditionData.requiredBefore}]: ${conditionData.description}`,
   });
 
+  ctx.syncApi('/api/credit-assessment', 'PUT', {
+    id: ca.id,
+    conditions: ca.conditions,
+  });
   ctx.notify();
   return newCondition;
 }
@@ -403,6 +438,10 @@ export function updateCreditConditionStatus(
     notes: `Condition "${cond.description}" marked ${status}. Notes: ${resolutionNotes || 'None'}`,
   });
 
+  ctx.syncApi('/api/credit-assessment', 'PUT', {
+    id: ca.id,
+    conditions: ca.conditions,
+  });
   ctx.notify();
   return true;
 }
@@ -429,6 +468,10 @@ export function deleteCreditCondition(
     notes: `Condition removed: ${removed.description}`,
   });
 
+  ctx.syncApi('/api/credit-assessment', 'PUT', {
+    id: ca.id,
+    conditions: ca.conditions,
+  });
   ctx.notify();
   return true;
 }
@@ -487,6 +530,19 @@ export function returnCreditAssessment(
     details: `Credit assessment ${ca.assessmentNumber} returned to sourcing branch by ${actor}. Reason: ${returnReason}`,
   });
 
+  ctx.syncApi('/api/credit-assessment', 'PUT', {
+    id: ca.id,
+    status: ca.status,
+    recommendationType: ca.recommendation,
+    recommendationNotes: ca.returnReason,
+  });
+  if (app) {
+    ctx.syncApi('/api/applications', 'PUT', {
+      id: app.id,
+      status: app.status,
+      notes: app.notes,
+    });
+  }
   ctx.notify();
   return ca;
 }
@@ -589,6 +645,25 @@ export function submitCreditAssessmentRecommendation(
     }
   }
 
+  ctx.syncApi('/api/credit-assessment', 'PUT', {
+    id: ca.id,
+    status: ca.status,
+    recommendedAmount: ca.recommendedAmount,
+    recommendedTenureMonths: ca.recommendedTenureMonths,
+    recommendedInterestRate: ca.recommendedInterestRate,
+    recommendationType: ca.recommendation,
+    recommendationNotes: ca.recommendationNotes,
+    foirPercentage: ca.postApplicationObligationRatio,
+    riskRating: (ca as any).riskRating || (ca as any).riskLevel,
+    assessedAt: new Date().toISOString(),
+  });
+  if (app) {
+    ctx.syncApi('/api/applications', 'PUT', {
+      id: app.id,
+      status: app.status,
+      notes: app.notes,
+    });
+  }
   ctx.notify();
   return ca;
 }
@@ -760,6 +835,16 @@ export function createApprovalFromCreditAssessment(ctx: LMSStoreContext, caId: s
     details: `Approval dossier ${newApproval.approvalNumber} created for application ${newApproval.applicationNumber} with ${levels.length} level(s).`,
   });
 
+  ctx.syncApi('/api/approvals', 'POST', {
+    ...newApproval,
+    creditAssessmentId: ca.id,
+  });
+  if (app) {
+    ctx.syncApi('/api/applications', 'PUT', {
+      id: app.id,
+      status: app.status,
+    });
+  }
   ctx.notify();
   return newApproval;
 }
@@ -827,6 +912,12 @@ export function assignApproval(
     details: `Approval ${approval.approvalNumber} assigned to ${approverName} by ${actorName}.`,
   });
 
+  ctx.syncApi('/api/approvals', 'PUT', {
+    id: approval.id,
+    status: approval.status,
+    assignedToUser: approval.assignedToName,
+    decisionTrail: approval.history,
+  });
   ctx.notify();
   return approval;
 }
@@ -863,6 +954,11 @@ export function startApprovalReview(ctx: LMSStoreContext, approvalId: string, ac
     notes: `${actorName} opened dossier and initiated verification review.`,
   });
 
+  ctx.syncApi('/api/approvals', 'PUT', {
+    id: approval.id,
+    status: approval.status,
+    decisionTrail: approval.history,
+  });
   ctx.notify();
   return approval;
 }
@@ -1119,6 +1215,25 @@ export function makeApprovalDecision(
     details: `Approval ${approval.approvalNumber} ${decisionData.decision} by ${actorName} (${actorRole}). Notes: ${decisionData.decisionNotes}`,
   });
 
+  ctx.syncApi('/api/approvals', 'PUT', {
+    id: approval.id,
+    status: approval.status,
+    approvedAmount: approval.approvedAmount,
+    interestRate: approval.approvedInterestRate,
+    tenureMonths: approval.approvedTenureMonths,
+    approvalDecision: decisionData.decision,
+    decisionReason: decisionData.decisionNotes,
+    currentStage: approval.levels[approval.currentLevelIndex]?.levelName,
+    decisionTrail: approval.history,
+  });
+  const decidedApp = ctx.applications.find((a) => a.id === approval.applicationId);
+  if (decidedApp) {
+    ctx.syncApi('/api/applications', 'PUT', {
+      id: decidedApp.id,
+      status: decidedApp.status,
+      notes: decidedApp.notes,
+    });
+  }
   ctx.notify();
   return { success: true, approval };
 }
@@ -1159,6 +1274,11 @@ export function addApprovalCondition(
     notes: `Added sanction covenant [${newCond.category} - Pre-${newCond.requiredBefore}]: ${newCond.description}`,
   });
 
+  ctx.syncApi('/api/approvals', 'PUT', {
+    id: approval.id,
+    conditions: approval.conditions,
+    decisionTrail: approval.history,
+  });
   ctx.notify();
   return newCond;
 }
@@ -1205,6 +1325,11 @@ export function updateApprovalConditionStatus(
     notes: `Condition "${cond.description}" updated from ${prevStatus} to ${status}. ${resolutionNotes ? `Notes: ${resolutionNotes}` : ''} ${waiverReason ? `Waiver reason: ${waiverReason}` : ''}`,
   });
 
+  ctx.syncApi('/api/approvals', 'PUT', {
+    id: approval.id,
+    conditions: approval.conditions,
+    decisionTrail: approval.history,
+  });
   ctx.notify();
   return approval;
 }
@@ -1234,6 +1359,11 @@ export function deleteApprovalCondition(ctx: LMSStoreContext, approvalId: string
     notes: `Removed condition covenant: "${cond.description}"`,
   });
 
+  ctx.syncApi('/api/approvals', 'PUT', {
+    id: approval.id,
+    conditions: approval.conditions,
+    decisionTrail: approval.history,
+  });
   ctx.notify();
   return approval;
 }
@@ -1275,6 +1405,11 @@ export function addApprovalException(
     notes: `Created deviation exception: [${newExc.category}] ${newExc.title}. Reason: ${newExc.reason}. Requires: ${newExc.requiredAuthorityRole}`,
   });
 
+  ctx.syncApi('/api/approvals', 'PUT', {
+    id: approval.id,
+    exceptions: approval.exceptions,
+    decisionTrail: approval.history,
+  });
   ctx.notify();
   return newExc;
 }
@@ -1315,6 +1450,11 @@ export function routeApprovalException(
     notes: `Exception "${exc.title}" routed to ${routedToRole} for delegation authorization.`,
   });
 
+  ctx.syncApi('/api/approvals', 'PUT', {
+    id: approval.id,
+    exceptions: approval.exceptions,
+    decisionTrail: approval.history,
+  });
   ctx.notify();
   return approval;
 }
@@ -1356,6 +1496,11 @@ export function resolveApprovalException(
     notes: `Exception "${exc.title}" was ${status} by ${actorName}. Notes: ${decisionNotes}`,
   });
 
+  ctx.syncApi('/api/approvals', 'PUT', {
+    id: approval.id,
+    exceptions: approval.exceptions,
+    decisionTrail: approval.history,
+  });
   ctx.notify();
   return approval;
 }
@@ -1408,6 +1553,7 @@ export function addApprovalMatrixRule(
     details: `Created new matrix rule ${newRule.ruleCode} for ${newRule.productName} Level ${newRule.level} (Limit ₹${newRule.authorityLimit.toLocaleString('en-IN')}).`,
   });
 
+  ctx.syncApi('/api/approvals?type=matrix-rules', 'POST', newRule);
   ctx.notify();
   return { success: true, rule: newRule };
 }
@@ -1463,6 +1609,10 @@ export function updateApprovalMatrixRule(
     details: `Updated parameters for matrix rule ${rule.ruleCode}.`,
   });
 
+  ctx.syncApi('/api/approvals?type=matrix-rules', 'PUT', {
+    id: rule.id,
+    ...updates,
+  });
   ctx.notify();
   return { success: true, rule };
 }
@@ -1493,6 +1643,10 @@ export function toggleApprovalMatrixRuleActive(
     details: `Matrix rule ${rule.ruleCode} was ${isActive ? 'activated' : 'deactivated'} by ${actorName}.`,
   });
 
+  ctx.syncApi('/api/approvals?type=matrix-rules', 'PUT', {
+    id: rule.id,
+    isActive,
+  });
   ctx.notify();
   return rule;
 }
@@ -1521,6 +1675,7 @@ export function deleteApprovalMatrixRule(
     details: `Matrix rule ${rule.ruleCode} deleted by ${actorName}.`,
   });
 
+  ctx.syncApi(`/api/approvals?type=matrix-rules&id=${encodeURIComponent(ruleId)}`, 'DELETE');
   ctx.notify();
   return { success: true };
 }

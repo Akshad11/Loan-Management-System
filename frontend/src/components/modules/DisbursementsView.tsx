@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { DisbursementRecord } from '../../types/disbursementTypes';
 import { DisbursementsQueueView } from '../disbursements/DisbursementsQueueView';
 import { DisbursementWorkspaceView } from '../disbursements/DisbursementWorkspaceView';
@@ -27,7 +27,12 @@ export const DisbursementsView: React.FC<DisbursementsViewProps> = ({
   };
 
   const canCreateRequest = hasPermission('DISBURSEMENT:EXECUTE') || hasPermission('view_loans') || hasPermission('perm_disb_view');
-  const canApproveDisbursement = hasPermission('DISBURSEMENT:EXECUTE') || hasPermission('action_approvals') || hasPermission('perm_appr_action');
+  const canApproveDisbursement =
+    hasPermission('DISBURSEMENT:EXECUTE') ||
+    hasPermission('action_approvals') ||
+    hasPermission('perm_appr_action') ||
+    hasPermission('execute_disbursement') ||
+    hasPermission('approve_disbursement');
   const canExecuteDisbursement = hasPermission('DISBURSEMENT:EXECUTE') || hasPermission('perm_disb_execute') || hasPermission('execute_disbursement');
 
   if (selectedDisbursementId) {

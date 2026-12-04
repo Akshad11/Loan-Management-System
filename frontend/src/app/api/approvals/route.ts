@@ -114,7 +114,24 @@ export async function POST(request: Request) {
     if (authResult instanceof NextResponse) return authResult;
     const { actorUser } = authResult;
 
+    const { searchParams } = new URL(request.url);
+    const type = searchParams.get('type');
     const body = await request.json();
+
+    if (type === 'matrix-rules') {
+      const rule = await prisma.approvalMatrixRule.create({
+        data: {
+          id: body.id || undefined,
+          ruleCode: body.ruleCode || `AMR-${Date.now()}`,
+          roleName: body.roleName || body.approverRole || 'Branch Manager',
+          maxApprovalLimit: body.maxApprovalLimit ?? body.maxAmount ?? 0,
+          allowedProducts: Array.isArray(body.allowedProducts) ? body.allowedProducts : (body.productCode ? [body.productCode] : []),
+          requiresCommittee: Boolean(body.requiresCommittee),
+          isActive: body.isActive ?? true,
+        },
+      });
+      return NextResponse.json(rule, { status: 201 });
+    }
 
     if (body.applicationId) {
       const existingApproval = await prisma.approvalRecord.findFirst({
@@ -189,9 +206,29 @@ export async function PUT(request: Request) {
     if (authResult instanceof NextResponse) return authResult;
     const { actorUser } = authResult;
 
+    const { searchParams } = new URL(request.url);
+    const type = searchParams.get('type');
     const body = await request.json();
     const { id, ...data } = body;
-    if (!id) return NextResponse.json({ error: 'Approval ID required' }, { status: 400 });
+    if (!id) return NextResponse.json({ error: 'ID required' }, { status: 400 });
+
+    if (type === 'matrix-rules') {
+      const ruleUpdate: any = {};
+      if (data.ruleCode !== undefined) ruleUpdate.ruleCode = data.ruleCode;
+      if (data.roleName !== undefined) ruleUpdate.roleName = data.roleName;
+      if (data.approverRole !== undefined) ruleUpdate.roleName = data.approverRole;
+      if (data.maxApprovalLimit !== undefined) ruleUpdate.maxApprovalLimit = data.maxApprovalLimit;
+      if (data.maxAmount !== undefined) ruleUpdate.maxApprovalLimit = data.maxAmount;
+      if (Array.isArray(data.allowedProducts)) ruleUpdate.allowedProducts = data.allowedProducts;
+      if (data.requiresCommittee !== undefined) ruleUpdate.requiresCommittee = Boolean(data.requiresCommittee);
+      if (data.isActive !== undefined) ruleUpdate.isActive = Boolean(data.isActive);
+
+      const updatedRule = await prisma.approvalMatrixRule.update({
+        where: { id },
+        data: ruleUpdate,
+      });
+      return NextResponse.json(updatedRule);
+    }
 
     const updateData: any = {};
     if (data.status) updateData.status = data.status;
@@ -205,6 +242,24 @@ export async function PUT(request: Request) {
     if (data.sanctionGenerated !== undefined) updateData.sanctionGenerated = data.sanctionGenerated;
     if (data.exceptions) updateData.exceptions = data.exceptions;
     if (data.decisionTrail) updateData.decisionTrail = data.decisionTrail;
+    if (Array.isArray(data.conditions)) {
+      updateData.conditions = {
+        deleteMany: {},
+        create: data.conditions.map((c: any) => ({
+          id: c.id || undefined,
+          code: c.code || `COND-${Date.now()}`,
+          title: c.title || c.description || 'Condition',
+          description: c.description || '',
+          category: c.category || 'GENERAL',
+          isPreDisbursement: c.isPreDisbursement ?? true,
+          status: c.status || 'PENDING',
+          assignedTo: c.assignedTo || null,
+          resolvedBy: c.resolvedBy || null,
+          resolvedAt: c.resolvedAt ? new Date(c.resolvedAt) : null,
+          resolution: c.resolutionNotes || c.resolution || null,
+        })),
+      };
+    }
 
     const updated = await prisma.approvalRecord.update({
       where: { id },
@@ -225,6 +280,26 @@ export async function PUT(request: Request) {
     return NextResponse.json(formatApproval(updated));
   } catch (error: any) {
     console.error('API /approvals PUT error:', error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const authResult = await requireAuth(request, ['action_approvals', 'manage_approval_conditions']);
+    if (authResult instanceof NextResponse) return authResult;
+
+    const { searchParams } = new URL(request.url);
+    const type = searchParams.get('type');
+    const id = searchParams.get('id');
+    if (type !== 'matrix-rules' || !id) {
+      return NextResponse.json({ error: 'type=matrix-rules and id required' }, { status: 400 });
+    }
+
+    await prisma.approvalMatrixRule.delete({ where: { id } });
+    return NextResponse.json({ deleted: true, id });
+  } catch (error: any) {
+    console.error('API /approvals DELETE error:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

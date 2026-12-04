@@ -866,6 +866,12 @@ export function addDisbursementBeneficiary(
 
   dsb.beneficiaries.push(newBen);
   dsb.updatedAt = new Date().toISOString();
+
+  ctx.syncApi(`/api/disbursements/${disbursementId}/actions`, 'POST', {
+    action: 'ADD_BENEFICIARY',
+    beneficiary: newBen,
+  });
+
   ctx.notify();
   return newBen;
 }

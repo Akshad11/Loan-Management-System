@@ -295,6 +295,13 @@ export function addCoApplicant(
   app.coApplicants.push(coApp);
   app.updatedDate = today;
 
+  ctx.syncApi(`/api/applications/${appId}/co-applicants`, 'POST', {
+    id: coApp.id,
+    customerId: coApp.customerId,
+    relationship: coApp.relationship,
+    notes: coApp.notes,
+  });
+
   logApplicationHistory(ctx, appId, {
     eventType: 'CO_APPLICANT_ADDED',
     actor,
@@ -315,6 +322,8 @@ export function removeCoApplicant(ctx: LMSStoreContext, appId: string, coAppId: 
 
   app.coApplicants = app.coApplicants.filter((c) => c.id !== coAppId);
   app.updatedDate = new Date().toISOString().split('T')[0];
+
+  ctx.syncApi(`/api/applications/${appId}/co-applicants/${coAppId}`, 'DELETE');
 
   logApplicationHistory(ctx, appId, {
     eventType: 'CO_APPLICANT_REMOVED',
@@ -391,6 +400,7 @@ export function addGuarantor(
     description: `Guarantor ${cust.name} (${cust.customerNumber}) added with ${payload.guaranteeType} guarantee.`,
   });
 
+  ctx.syncApi(`/api/applications/${appId}/guarantors`, 'POST', guarantor);
   ctx.notify();
   return guarantor;
 }
@@ -412,6 +422,7 @@ export function removeGuarantor(ctx: LMSStoreContext, appId: string, guarantorId
     description: `Guarantor ${guar.customerName} removed from application.`,
   });
 
+  ctx.syncApi(`/api/applications/${appId}/guarantors?guarantorId=${encodeURIComponent(guarantorId)}`, 'DELETE');
   ctx.notify();
 }
 
@@ -460,6 +471,20 @@ export function linkCustomerKycDocument(
   }
 
   app.updatedDate = today;
+
+  ctx.syncApi(`/api/applications/${appId}/documents`, 'POST', {
+    id: appDoc.id,
+    documentType: appDoc.documentType,
+    documentTitle: appDoc.documentTitle,
+    source: appDoc.source,
+    documentVaultId: appDoc.documentVaultId,
+    fileName: appDoc.fileName,
+    fileFormat: appDoc.fileFormat,
+    fileSizeKb: appDoc.fileSizeKb,
+    fileUrl: vaultDoc.fileUrl || vaultDoc.previewUrl,
+    status: appDoc.status,
+    isMandatory: appDoc.isMandatory,
+  });
 
   logApplicationHistory(ctx, appId, {
     eventType: 'DOCUMENT_LINKED',
@@ -1105,6 +1130,16 @@ export function updateApplicationStatus(
     actorRole: 'Operations Officer',
     description: `Application status transitioned from ${prevStatus} to ${newStatus}.`,
     details: reason,
+  });
+
+  ctx.syncApi('/api/applications', 'PUT', {
+    id: app.id,
+    status: newStatus,
+    historyEvent: {
+      eventType: 'STATUS_CHANGED',
+      title: 'Application Status Updated',
+      description: `Application status transitioned from ${prevStatus} to ${newStatus}.`,
+    },
   });
 
   ctx.notify();

@@ -289,6 +289,42 @@ export async function PUT(request: Request) {
     if (data.auditTrail) updateData.auditTrail = data.auditTrail;
     if (data.confirmedBy !== undefined) updateData.confirmedBy = data.confirmedBy;
     if (data.confirmedAt) updateData.confirmedAt = new Date(data.confirmedAt);
+    if (Array.isArray(data.conditions)) {
+      updateData.conditions = {
+        deleteMany: {},
+        create: data.conditions.map((c: any) => ({
+          id: c.id || undefined,
+          category: c.category || 'GENERAL',
+          description: c.description || '',
+          status: c.status || 'PENDING',
+          requiredBefore: c.requiredBefore || 'DISBURSEMENT',
+          dueDate: c.dueDate || null,
+          owner: c.owner || 'Customer',
+          source: c.source || 'SANCTION',
+          addedBy: c.addedBy || actorUser.name,
+          resolvedBy: c.resolvedBy || null,
+          resolvedAt: c.resolvedAt ? new Date(c.resolvedAt) : null,
+        })),
+      };
+    }
+    if (Array.isArray(data.letters)) {
+      updateData.letters = {
+        deleteMany: {},
+        create: data.letters.map((l: any) => ({
+          id: l.id || undefined,
+          version: Number(l.version) || 1,
+          letterRefNumber: l.letterRefNumber || null,
+          templateId: l.templateVersion || l.templateId || 'v2.4',
+          status: l.status || 'GENERATED',
+          htmlContent: l.htmlContent || (l.contentSnapshot ? JSON.stringify(l.contentSnapshot) : null),
+          generatedBy: l.generatedBy || actorUser.name,
+          generatedAt: l.generatedAt ? new Date(l.generatedAt) : new Date(),
+          issuedBy: l.issuedBy || null,
+          issuedAt: l.issuedAt ? new Date(l.issuedAt) : null,
+          downloadUrl: l.downloadUrl || null,
+        })),
+      };
+    }
 
     const updated = await prisma.sanction.update({
       where: { id },

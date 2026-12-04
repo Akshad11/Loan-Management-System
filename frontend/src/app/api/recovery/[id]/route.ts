@@ -62,3 +62,49 @@ export async function GET(
     return NextResponse.json({ error: error.message || 'Failed to fetch recovery case' }, { status: 500 });
   }
 }
+
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const authResult = await requireAuth(request, 'manage_collections');
+    if (authResult instanceof NextResponse) return authResult;
+    const { actorUser } = authResult;
+
+    const resolvedParams = await params;
+    const id = resolvedParams?.id;
+    const body = await request.json();
+
+    const rc = await prisma.recoveryCase.findFirst({
+      where: { OR: [{ id }, { recoveryCaseNumber: id }] },
+    });
+    if (!rc) {
+      return NextResponse.json({ error: 'Recovery case not found' }, { status: 404 });
+    }
+
+    const updated = await prisma.recoveryCase.update({
+      where: { id: rc.id },
+      data: {
+        status: body.status || 'RESOLVED',
+        recoveryStage: body.recoveryStage || 'RESOLVED',
+        resolutionOutcome: body.resolutionOutcome ?? rc.resolutionOutcome,
+        resolutionNotes: body.resolutionNotes ?? rc.resolutionNotes,
+      },
+    });
+
+    await writeAuditLog({
+      actorUser,
+      entityType: 'RECOVERY_CASE',
+      entityId: updated.id,
+      entityName: updated.recoveryCaseNumber,
+      action: 'RESOLVE',
+      details: `Recovery case ${updated.recoveryCaseNumber} resolved (${updated.resolutionOutcome || 'RESOLVED'}).`,
+      request,
+    });
+
+    return NextResponse.json(updated);
+  } catch (error: any) {
+    console.error('Error updating recovery case:', error);
+    return NextResponse.json({ error: error.message || 'Failed to update recovery case' }, { status: 500 });
+  }
+}

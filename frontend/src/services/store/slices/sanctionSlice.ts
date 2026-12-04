@@ -441,6 +441,11 @@ export function updateSanctionTerms(
     notes: `Terms updated. Net disb: ₹${netDisb.toLocaleString('en-IN')}, EMI: ₹${newApproxEmi.toLocaleString('en-IN')}. ${deviationReason ? `Deviation note: ${deviationReason}` : ''}`,
   });
 
+  ctx.syncApi('/api/sanctions', 'PUT', {
+    id: sanction.id,
+    terms: sanction.terms,
+    auditTrail: sanction.history,
+  });
   ctx.notify();
   return sanction;
 }
@@ -473,6 +478,11 @@ export function submitSanctionForReview(
     notes: 'Sanction dossier submitted for review.',
   });
 
+  ctx.syncApi('/api/sanctions', 'PUT', {
+    id: sanction.id,
+    status: sanction.status,
+    auditTrail: sanction.history,
+  });
   ctx.notify();
   return sanction;
 }
@@ -505,6 +515,11 @@ export function submitSanctionForConfirmation(
     notes: 'Sanction dossier routed for final confirmation by an independent authority.',
   });
 
+  ctx.syncApi('/api/sanctions', 'PUT', {
+    id: sanction.id,
+    status: sanction.status,
+    auditTrail: sanction.history,
+  });
   ctx.notify();
   return sanction;
 }
@@ -545,6 +560,11 @@ export function addSanctionCondition(
     notes: `Added condition [${newCond.category} - Pre-${newCond.requiredBefore}]: ${newCond.description}`,
   });
 
+  ctx.syncApi('/api/sanctions', 'PUT', {
+    id: sanction.id,
+    conditions: sanction.conditions,
+    auditTrail: sanction.history,
+  });
   ctx.notify();
   return newCond;
 }
@@ -594,6 +614,11 @@ export function updateSanctionConditionStatus(
     notes: `Condition "${cond.description}" marked as ${status}. ${resolutionNotes ? `Notes: ${resolutionNotes}` : ''} ${waiverReason ? `Waiver: ${waiverReason}` : ''}`,
   });
 
+  ctx.syncApi('/api/sanctions', 'PUT', {
+    id: sanction.id,
+    conditions: sanction.conditions,
+    auditTrail: sanction.history,
+  });
   ctx.notify();
   return sanction;
 }
@@ -656,6 +681,11 @@ export function deleteSanctionCondition(
     notes: `Condition deleted: "${cond.description}"`,
   });
 
+  ctx.syncApi('/api/sanctions', 'PUT', {
+    id: sanction.id,
+    conditions: sanction.conditions,
+    auditTrail: sanction.history,
+  });
   ctx.notify();
   return sanction;
 }
@@ -776,6 +806,11 @@ export function generateSanctionLetter(
     notes: `Sanction Letter Version ${versionNum} generated.${reasonForRegeneration ? ` Regeneration Reason: ${reasonForRegeneration}` : ''}`,
   });
 
+  ctx.syncApi('/api/sanctions', 'PUT', {
+    id: sanction.id,
+    letters: sanction.letters,
+    auditTrail: sanction.history,
+  });
   ctx.notify();
   return letter;
 }
@@ -814,6 +849,11 @@ export function issueSanctionLetter(
     notes: `Sanction Letter Version ${letter.version} formally issued to borrower.`,
   });
 
+  ctx.syncApi('/api/sanctions', 'PUT', {
+    id: sanction.id,
+    letters: sanction.letters,
+    auditTrail: sanction.history,
+  });
   ctx.notify();
   return sanction;
 }
@@ -1058,6 +1098,11 @@ export function returnSanction(
     notes: `Sanction returned: ${reason}. Required corrections: ${corrections}`,
   });
 
+  ctx.syncApi('/api/sanctions', 'PUT', {
+    id: sanction.id,
+    status: sanction.status,
+    auditTrail: sanction.history,
+  });
   ctx.notify();
   return sanction;
 }
@@ -1094,6 +1139,11 @@ export function cancelSanction(
     notes: `Sanction cancelled. Audit justification: ${reason}`,
   });
 
+  ctx.syncApi('/api/sanctions', 'PUT', {
+    id: sanction.id,
+    status: sanction.status,
+    auditTrail: sanction.history,
+  });
   ctx.notify();
   return sanction;
 }

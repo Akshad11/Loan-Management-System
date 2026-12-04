@@ -44,7 +44,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const authResult = await withAdminAuth(request, 'manage_users_roles');
+    const authResult = await withAdminAuth(request, ['manage_users_roles', 'manage_roles']);
     if (authResult instanceof NextResponse) return authResult;
     const { actorUser } = authResult;
 
@@ -96,7 +96,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const authResult = await withAdminAuth(request, 'manage_users_roles');
+    const authResult = await withAdminAuth(request, ['manage_users_roles', 'manage_roles']);
     if (authResult instanceof NextResponse) return authResult;
     const { actorUser } = authResult;
 

@@ -391,6 +391,14 @@ export function approveLegalReview(
   }
   targetCase.updatedAt = new Date().toISOString();
 
+  ctx.syncApi(`/api/recovery/${targetCase.id}/legal-review`, 'POST', {
+    action: 'DECIDE',
+    reviewId,
+    approved,
+    notes,
+    actorName: reviewerName,
+    actorRole: reviewerRole,
+  });
   ctx.notify();
   return targetReview;
 }
@@ -581,6 +589,11 @@ export function approveLegalNotice(
   notice.approvedAt = new Date().toISOString();
   notice.updatedAt = new Date().toISOString();
 
+  ctx.syncApi('/api/legal-notices', 'POST', {
+    action: 'APPROVE',
+    noticeId,
+    actorName: approverName,
+  });
   ctx.notify();
   return notice;
 }
@@ -606,6 +619,13 @@ export function dispatchLegalNotice(
   notice.dispatchedBy = dispatcherName;
   notice.updatedAt = new Date().toISOString();
 
+  ctx.syncApi('/api/legal-notices', 'POST', {
+    action: 'DISPATCH',
+    noticeId,
+    trackingNumber: notice.trackingNumber,
+    dispatchMode: notice.dispatchMode,
+    actorName: dispatcherName,
+  });
   ctx.notify();
   return notice;
 }
@@ -626,6 +646,12 @@ export function resolveRecoveryCase(
   rc.resolutionNotes = notes;
   rc.updatedAt = new Date().toISOString();
 
+  ctx.syncApi(`/api/recovery/${caseId}`, 'PATCH', {
+    status: 'RESOLVED',
+    recoveryStage: 'RESOLVED',
+    resolutionOutcome,
+    resolutionNotes: notes,
+  });
   ctx.notify();
   return rc;
 }
@@ -779,6 +805,9 @@ export function createRestructuringRequest(ctx: LMSStoreContext, payload: Create
   };
 
   ctx.restructuringRequests.unshift(newReq);
+  ctx.syncApi('/api/restructuring', 'POST', {
+    ...newReq,
+  });
   ctx.notify();
   return newReq;
 }
@@ -809,6 +838,9 @@ export function startRestructuringReview(
     description: `Assessment initiated by ${reviewerName}.`,
   });
 
+  ctx.syncApi(`/api/restructuring/${requestId}/review`, 'POST', {
+    reviewerName,
+  });
   ctx.notify();
   return req;
 }
@@ -845,6 +877,10 @@ export function approveRestructuringRequest(
     description: notes || `Terms signed off by ${approverName}. Ready for execution on effective date.`,
   });
 
+  ctx.syncApi(`/api/restructuring/${requestId}/approve`, 'POST', {
+    approverName,
+    notes,
+  });
   ctx.notify();
   return req;
 }
@@ -877,6 +913,10 @@ export function rejectRestructuringRequest(
     description: reason,
   });
 
+  ctx.syncApi(`/api/restructuring/${requestId}/reject`, 'POST', {
+    reason,
+    rejectorName,
+  });
   ctx.notify();
   return req;
 }
@@ -926,6 +966,9 @@ export function applyRestructuringRequest(
     description: `Contractual restructuring successfully applied. New terms active from ${req.effectiveDate}.`,
   });
 
+  ctx.syncApi(`/api/restructuring/${requestId}/apply`, 'POST', {
+    actorName,
+  });
   ctx.notify();
   return req;
 }

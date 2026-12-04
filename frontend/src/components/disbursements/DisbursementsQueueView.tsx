@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { DisbursementRecord, PaymentMethod } from '../../types/disbursementTypes';
 import { DisbursementKPIs } from './DisbursementKPIs';
 import { DisbursementFilters } from './DisbursementFilters';
@@ -43,7 +43,12 @@ export const DisbursementsQueueView: React.FC<DisbursementsQueueViewProps> = ({
 
   // Permissions
   const canCreateRequest = hasPermission('DISBURSEMENT:EXECUTE') || hasPermission('view_loans') || hasPermission('perm_disb_view');
-  const canApproveDisbursement = hasPermission('DISBURSEMENT:EXECUTE') || hasPermission('action_approvals') || hasPermission('perm_appr_action');
+  const canApproveDisbursement =
+    hasPermission('DISBURSEMENT:EXECUTE') ||
+    hasPermission('action_approvals') ||
+    hasPermission('perm_appr_action') ||
+    hasPermission('execute_disbursement') ||
+    hasPermission('approve_disbursement');
   const canExecuteDisbursement = hasPermission('DISBURSEMENT:EXECUTE') || hasPermission('perm_disb_execute') || hasPermission('execute_disbursement');
 
   // Filtered list

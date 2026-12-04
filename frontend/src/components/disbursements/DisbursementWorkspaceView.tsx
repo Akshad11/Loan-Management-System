@@ -86,7 +86,10 @@ export const DisbursementWorkspaceView: React.FC<DisbursementWorkspaceViewProps>
   const readiness = store.evaluateDisbursementReadiness(disbursement.sanctionId);
   const isMaker = latestReq?.requestedByName?.trim().toLowerCase() === currentUser.name.trim().toLowerCase();
   const isAdmin = currentUser.roleName === 'System Administrator' || currentUser.roleName?.toLowerCase().includes('admin');
-  const canApproveCurrent = canApproveDisbursement && (!isMaker || isAdmin) && latestReq?.status === 'PENDING_APPROVAL';
+  const canApproveCurrent =
+    (canApproveDisbursement || latestReq?.assignedTo === currentUser.id) &&
+    (!isMaker || isAdmin) &&
+    latestReq?.status === 'PENDING_APPROVAL';
   const canExecuteCurrent = canExecuteDisbursement && (latestReq?.status === 'APPROVED' || latestReq?.status === 'FAILED');
 
   const handleApprove = (notes: string) => {
@@ -729,6 +732,9 @@ export const DisbursementWorkspaceView: React.FC<DisbursementWorkspaceViewProps>
           sanctions={store.sanctions || []}
           disbursements={store.disbursements || []}
           customers={store.customers || []}
+          users={store.users || []}
+          roles={store.roles || []}
+          currentUserId={currentUser.id}
           onCreateRequest={handleCreateNewRequest}
         />
       )}

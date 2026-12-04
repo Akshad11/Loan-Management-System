@@ -44,7 +44,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const authResult = await requireAuth(request, 'manage_roles');
+    const authResult = await requireAuth(request, ['manage_roles', 'manage_users_roles']);
     if (authResult instanceof NextResponse) return authResult;
     const { actorUser } = authResult;
 
