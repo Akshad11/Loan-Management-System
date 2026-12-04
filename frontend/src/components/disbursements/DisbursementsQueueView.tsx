@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { DisbursementRecord, PaymentMethod } from '../../types/disbursementTypes';
 import { DisbursementKPIs } from './DisbursementKPIs';
 import { DisbursementFilters } from './DisbursementFilters';
@@ -20,6 +20,10 @@ export const DisbursementsQueueView: React.FC<DisbursementsQueueViewProps> = ({
 }) => {
   const store = useMockStore();
   const { user, hasPermission } = useAuth();
+
+  useEffect(() => {
+    store.loadFromDatabase();
+  }, []);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');

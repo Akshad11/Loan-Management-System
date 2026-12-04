@@ -339,6 +339,10 @@ export function createDisbursementRequest(
   });
 
   ctx.syncApi('/api/disbursements', 'POST', {
+    id: disbursement.id,
+    disbursementNumber: disbursement.disbursementNumber,
+    requestId: newRequest.id,
+    requestNumber: newRequest.requestNumber,
     sanctionId: sanction.id,
     disbursementType: params.disbursementType,
     requestedAmount: params.requestedAmount,
