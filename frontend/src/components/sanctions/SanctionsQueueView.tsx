@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { SanctionRecord } from '../../types/sanctionTypes';
 import { SanctionKPIs } from './SanctionKPIs';
 import { SanctionFilters } from './SanctionFilters';
@@ -6,7 +6,7 @@ import { SanctionTable } from './SanctionTable';
 import { SanctionCreateModal } from './SanctionCreateModal';
 import { SanctionConfirmationModal } from './SanctionConfirmationModal';
 import { SanctionLetterModal } from './SanctionLetterModal';
-import { useMockStore } from '../../services/mockService';
+import { useMockStore } from '../../services/lmsStore';
 import { useAuth } from '../../services/authContext';
 
 interface SanctionsQueueViewProps {

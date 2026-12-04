@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useMockLMSStore } from '../../services/mockService';
+﻿import React, { useState } from 'react';
+import { useMockLMSStore } from '../../services/lmsStore';
 import { KycQueueTable } from '../kyc/KycQueueTable';
 import { KycVerificationWorkbench } from '../kyc/KycVerificationWorkbench';
 import { KycRecord } from '../../types';

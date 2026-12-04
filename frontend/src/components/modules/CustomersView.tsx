@@ -1,10 +1,10 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   CustomerRecord,
   CustomerFilterState,
   DEFAULT_CUSTOMER_FILTERS,
 } from '../../types';
-import { useMockLMSStore } from '../../services/mockService';
+import { useMockLMSStore } from '../../services/lmsStore';
 import { CustomerTable } from '../customers/CustomerTable';
 import { CustomerSearch } from '../customers/CustomerSearch';
 import { CustomerFilters } from '../customers/CustomerFilters';

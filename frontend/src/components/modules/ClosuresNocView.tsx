@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   Calculator,
   Handshake,
@@ -18,7 +18,7 @@ import {
   Building,
   CheckCheck,
 } from 'lucide-react';
-import { useMockLMSStore } from '../../services/mockService';
+import { useMockLMSStore } from '../../services/lmsStore';
 import {
   LoanClosureRequestRecord,
   NocRecordType,

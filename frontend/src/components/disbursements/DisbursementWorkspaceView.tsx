@@ -482,7 +482,12 @@ export const DisbursementWorkspaceView: React.FC<DisbursementWorkspaceViewProps>
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[10px]">Checker Signoff:</span>
-                    <span className="font-medium text-slate-900">{r.approvedByName || r.rejectedByName || r.returnedByName || 'Pending'}</span>
+                    <span className="font-medium text-slate-900">
+                      {r.approvedByName ||
+                        r.rejectedByName ||
+                        r.returnedByName ||
+                        (r.assignedToName ? `Assigned: ${r.assignedToName} (Pending)` : 'Pending')}
+                    </span>
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[10px]">Purpose:</span>

@@ -102,6 +102,10 @@ export async function submitCreditDecision(input: SubmitDecisionInput) {
     throw new Error(`Application ${applicationId} not found.`);
   }
 
+  if (['APPROVED', 'SANCTIONED', 'DISBURSED', 'REJECTED'].includes(app.status)) {
+    throw new Error(`Credit decision already sent for this application (current status: ${app.status}).`);
+  }
+
   const latestAssessment = app.creditAssessments[0];
   const makerId = latestAssessment?.assignedOfficer || app.assignedOfficerId || app.submittedBy;
   const makerName = latestAssessment?.assignedOfficer || app.loanOfficer || app.submittedBy;
@@ -236,6 +240,10 @@ export async function returnForCorrection(input: ReturnForCorrectionInput) {
 
   if (!app) {
     throw new Error(`Application ${applicationId} not found.`);
+  }
+
+  if (['APPROVED', 'SANCTIONED', 'DISBURSED', 'REJECTED'].includes(app.status)) {
+    throw new Error(`Credit decision already sent for this application (current status: ${app.status}).`);
   }
 
   const cycleNumber = app.returnHistory.length + 1;

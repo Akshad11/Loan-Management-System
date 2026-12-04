@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import * as adminSlice from './store/slices/adminSlice';
 import * as customerKycSlice from './store/slices/customerKycSlice';
 import * as applicationSlice from './store/slices/applicationSlice';
@@ -1519,6 +1519,8 @@ class MockLMSStore {
     paymentMethod: PaymentMethod;
     purpose?: string;
     notes?: string;
+    assignedTo?: string;
+    assignedToName?: string;
     actorName: string;
     actorRole: string;
     actorId: string;
@@ -2156,3 +2158,6 @@ export const useMockStore = useMockLMSStore;
 
 
 
+
+export const lmsStore = mockLMSStore;
+export const useLMSStore = useMockLMSStore;

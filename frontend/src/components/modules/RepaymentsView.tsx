@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   CreditCard,
   Plus,
@@ -22,7 +22,7 @@ import {
 import { PageHeader } from '../shared/PageHeader';
 import { StatusBadge } from '../shared/StatusBadge';
 import { useAuth } from '../../services/authContext';
-import { useMockStore } from '../../services/mockService';
+import { useMockStore } from '../../services/lmsStore';
 import { PaymentRecord, PaymentFilterState } from '../../types/repaymentTypes';
 import { formatCurrencyINR, formatDate } from '../../utils/formatters';
 import { RecordPaymentModal } from '../repayments/RecordPaymentModal';

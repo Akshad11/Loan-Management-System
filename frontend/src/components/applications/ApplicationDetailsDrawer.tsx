@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   FileText,
   Users,
@@ -41,7 +41,7 @@ import { ApplicationSubmissionModal } from './ApplicationSubmissionModal';
 import { ApplicationCancelModal } from './ApplicationCancelModal';
 import { ApplicationTimeline } from './ApplicationTimeline';
 import { formatCurrencyINR } from '../../utils/formatters';
-import { useMockStore } from '../../services/mockService';
+import { useMockStore } from '../../services/lmsStore';
 import { DynamicFormRenderer } from '../forms/DynamicFormRenderer';
 import { HOME_LOAN_FORM_SCHEMA } from '../../config/systemTemplates';
 import { BureauAnalysisTab } from '../bureau/BureauAnalysisTab';

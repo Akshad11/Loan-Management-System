@@ -9,10 +9,15 @@ interface DisbursementCreateModalProps {
   sanctions: SanctionRecord[];
   disbursements: any[];
   customers?: any[];
+  users?: any[];
+  roles?: any[];
+  currentUserId?: string;
   onCreateRequest: (data: {
     sanctionId: string;
     requestedAmount: number;
     disbursementType: 'FULL' | 'PARTIAL';
+    assignedTo?: string;
+    assignedToName?: string;
     beneficiaryId?: string;
     newBeneficiary?: {
       beneficiaryType: 'PRIMARY_BORROWER' | 'CO_APPLICANT' | 'SELLER_BUILDER' | 'VENDOR' | 'INSTITUTION';
@@ -34,13 +39,38 @@ export const DisbursementCreateModal: React.FC<DisbursementCreateModalProps> = (
   sanctions,
   disbursements,
   customers = [],
+  users = [],
+  roles = [],
+  currentUserId,
   onCreateRequest,
 }) => {
+  const CHECKER_PERMS = new Set([
+    '*',
+    'DISBURSEMENT:EXECUTE',
+    'action_approvals',
+    'perm_appr_action',
+    'execute_disbursement',
+    'approve_disbursement',
+  ]);
+
+  const eligibleCheckers = users.filter((u) => {
+    if (u.status && u.status !== 'ACTIVE') return false;
+    if (currentUserId && u.id === currentUserId) return false;
+    const role = roles.find((r) => r.id === u.roleId || r.name === u.roleName);
+    const perms: string[] = Array.isArray(role?.permissions) ? role.permissions : [];
+    const hasCheckerPerm = perms.some((p) => CHECKER_PERMS.has(p));
+    const isAdminRole =
+      role?.isSystemAdmin ||
+      (typeof u.roleName === 'string' && /admin/i.test(u.roleName));
+    return hasCheckerPerm || isAdminRole;
+  });
+
   // Confirmed sanctions, or active drafted sanctions ready for disbursement
   const eligibleSanctions = sanctions.filter((s) => s.status === 'SANCTIONED' || (s.status as string) === 'APPROVED' || !!s.confirmedBy);
   const availableSanctions = eligibleSanctions.length > 0 ? eligibleSanctions : sanctions.filter((s) => s.status !== 'CANCELLED');
 
   const [selectedSanctionId, setSelectedSanctionId] = useState<string>(availableSanctions[0]?.id || '');
+  const [selectedCheckerId, setSelectedCheckerId] = useState<string>(eligibleCheckers[0]?.id || '');
   const [disbursementType, setDisbursementType] = useState<'FULL' | 'PARTIAL'>('FULL');
   const [customAmount, setCustomAmount] = useState<string>('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('NEFT');
@@ -104,26 +134,34 @@ export const DisbursementCreateModal: React.FC<DisbursementCreateModalProps> = (
       }
     }
 
-    onCreateRequest({
-      sanctionId: selectedSanction.id,
-      requestedAmount: requestedAmountNumber,
-      disbursementType,
-      paymentMethod,
-      purpose: purpose.trim() || undefined,
-      notes: notes.trim() || undefined,
-      newBeneficiary: useCustomBeneficiary
-        ? {
-          beneficiaryType,
-          beneficiaryName: beneficiaryName.trim(),
-          bankName: bankName.trim(),
-          accountNumber: accountNumber.trim(),
-          ifscCode: ifscCode.trim().toUpperCase(),
-          accountType,
-        }
-        : undefined,
-    });
+    const chosenChecker = eligibleCheckers.find((u) => u.id === selectedCheckerId);
 
-    onClose();
+    try {
+      onCreateRequest({
+        sanctionId: selectedSanction.id,
+        requestedAmount: requestedAmountNumber,
+        disbursementType,
+        assignedTo: chosenChecker?.id || undefined,
+        assignedToName: chosenChecker?.name || undefined,
+        paymentMethod,
+        purpose: purpose.trim() || undefined,
+        notes: notes.trim() || undefined,
+        newBeneficiary: useCustomBeneficiary
+          ? {
+            beneficiaryType,
+            beneficiaryName: beneficiaryName.trim(),
+            bankName: bankName.trim(),
+            accountNumber: accountNumber.trim(),
+            ifscCode: ifscCode.trim().toUpperCase(),
+            accountType,
+          }
+          : undefined,
+      });
+
+      onClose();
+    } catch (err: any) {
+      setError(err?.message || 'Disbursement request has already been sent for this sanction.');
+    }
   };
 
   return (
@@ -386,6 +424,29 @@ export const DisbursementCreateModal: React.FC<DisbursementCreateModalProps> = (
                   onChange={(e) => setPurpose(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-400"
                 />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-0.5">
+                  Assign Checker / Approving Authority (Users with Disbursement Approval Permission)
+                </label>
+                <select
+                  value={selectedCheckerId}
+                  onChange={(e) => setSelectedCheckerId(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-400 font-medium"
+                >
+                  <option value="">-- Any Authorized Checker (Unassigned Queue) --</option>
+                  {eligibleCheckers.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name} — {u.roleName || 'Authorized Checker'} ({u.branchName || 'All Branches'})
+                    </option>
+                  ))}
+                </select>
+                {eligibleCheckers.length === 0 && (
+                  <p className="text-[11px] text-amber-700 mt-1">
+                    No other active users with disbursement approval permission found; request will go to the general checker queue.
+                  </p>
+                )}
               </div>
 
               <div>

@@ -203,6 +203,24 @@ export async function POST(request: Request) {
       }
     }
 
+    // Prevent duplicate sanctions for the same application
+    if (validApplicationId) {
+      const existingAppSanction = await prisma.sanction.findFirst({
+        where: {
+          applicationId: validApplicationId,
+          status: { not: 'CANCELLED' },
+        },
+      });
+      if (existingAppSanction) {
+        return NextResponse.json(
+          {
+            error: `Sanction already sent for this application (${existingAppSanction.sanctionNumber}, status: ${existingAppSanction.status}).`,
+          },
+          { status: 409 }
+        );
+      }
+    }
+
     const count = await prisma.sanction.count();
     const sanctionNumber =
       body.sanctionNumber || `SN-2026-${String(count + 1).padStart(6, '0')}`;

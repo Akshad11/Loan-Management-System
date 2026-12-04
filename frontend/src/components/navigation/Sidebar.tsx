@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import {
   LayoutDashboard,
   Users,
@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { NAV_ITEMS, NAV_GROUPS } from './navConfig';
 import { useAuth } from '../../services/authContext';
-import { useMockLMSStore } from '../../services/mockService';
+import { useMockLMSStore } from '../../services/lmsStore';
 import { cn } from '../../utils/formatters';
 
 const ICON_MAP: Record<string, LucideIcon> = {

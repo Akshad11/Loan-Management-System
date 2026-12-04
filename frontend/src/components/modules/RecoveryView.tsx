@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   ShieldAlert,
   Search,
@@ -19,7 +19,7 @@ import {
   Briefcase,
   AlertOctagon,
 } from 'lucide-react';
-import { useMockStore } from '../../services/mockService';
+import { useMockStore } from '../../services/lmsStore';
 import {
   RecoveryCaseRecord,
   RecoveryStage,

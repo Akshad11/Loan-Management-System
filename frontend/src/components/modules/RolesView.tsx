@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { useMockLMSStore } from '../../services/mockService';
+﻿import React, { useState, useMemo } from 'react';
+import { useMockLMSStore } from '../../services/lmsStore';
 import { RoleTable } from '../roles/RoleTable';
 import { RoleFormModal } from '../roles/RoleFormModal';
 import { RoleDetailsDrawer } from '../roles/RoleDetailsDrawer';

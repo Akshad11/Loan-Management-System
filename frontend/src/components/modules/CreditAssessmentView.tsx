@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { useMockLMSStore } from '../../services/mockService';
+﻿import React, { useState, useMemo } from 'react';
+import { useMockLMSStore } from '../../services/lmsStore';
 import { useAuth } from '../../services/authContext';
 import { CreditAssessmentRecord, ConditionStatus } from '../../types/creditTypes';
 import { CreditStatusBadge } from '../credit/CreditStatusBadge';

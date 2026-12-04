@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   Layers,
   Plus,
@@ -18,13 +18,13 @@ import {
 } from 'lucide-react';
 import { LoanProductRecord, ProductCategory } from '../../types/formBuilderTypes';
 import { INITIAL_LOAN_PRODUCTS } from '../../config/systemTemplates';
-import { useMockLMSStore } from '../../services/mockService';
+import { useMockLMSStore } from '../../services/lmsStore';
 import { CreateProductModal } from '../products/CreateProductModal';
 import { FormBuilderModal } from '../form-builder/FormBuilderModal';
 import { formatCurrencyINR } from '../../utils/formatters';
 
 import { useAuth } from '../../services/authContext';
-import { mockLMSStore } from '../../services/mockService';
+import { mockLMSStore } from '../../services/lmsStore';
 
 export const LoanProductsView: React.FC<{ onNavigate?: (mod: string) => void }> = ({ onNavigate }) => {
   const store = useMockLMSStore();

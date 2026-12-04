@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   DollarSign,
   ShieldAlert,
@@ -18,7 +18,7 @@ import {
   TrendingDown,
   Building,
 } from 'lucide-react';
-import { useMockStore } from '../../services/mockService';
+import { useMockStore } from '../../services/lmsStore';
 import {
   LoanChargeRecord,
   WaiverRequestRecord,

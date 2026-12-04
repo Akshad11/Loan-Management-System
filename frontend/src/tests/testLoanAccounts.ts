@@ -1,4 +1,4 @@
-import { mockLMSStore } from '../services/mockService';
+﻿import { mockLMSStore } from '../services/lmsStore';
 import {
   calculateInstalmentAmount,
   calculateTotalInstalments,

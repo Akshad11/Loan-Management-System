@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect } from 'react';
 import {
@@ -27,7 +27,7 @@ import {
 import { BureauAnalysisTab } from '../bureau/BureauAnalysisTab';
 import { CollateralTab } from '../collateral/CollateralTab';
 import { CoApplicantManager } from '../applications/CoApplicantManager';
-import { mockLMSStore } from '@/services/mockService';
+import { mockLMSStore } from '@/services/lmsStore';
 
 interface CreditReviewWorkbenchProps {
   applicationId: string;

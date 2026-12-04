@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { SanctionRecord, SanctionTerms, SanctionConditionCategory } from '../../types/sanctionTypes';
 import { ConditionStatus, ConditionCategory } from '../../types';
 import { SanctionHeader } from './SanctionHeader';
@@ -13,7 +13,7 @@ import { SanctionLetterModal } from './SanctionLetterModal';
 import { SanctionConfirmationModal } from './SanctionConfirmationModal';
 import { SanctionReturnModal } from './SanctionReturnModal';
 import { ConfirmationDialog } from '../shared/ConfirmationDialog';
-import { useMockStore } from '../../services/mockService';
+import { useMockStore } from '../../services/lmsStore';
 import {
   FileText,
   Layers,

@@ -184,7 +184,13 @@ export const DisbursementTable: React.FC<DisbursementTableProps> = ({
 
                   {/* Assigned / Maker */}
                   <td className="py-3 px-3 text-[11px]">
-                    <div className="font-medium text-slate-800">{latestReq?.assignedToName || 'Unassigned'}</div>
+                    <div className="font-medium text-slate-800">
+                      {latestReq?.assignedToName
+                        ? `Checker: ${latestReq.assignedToName}`
+                        : latestReq?.approvedByName
+                        ? `Approved: ${latestReq.approvedByName}`
+                        : 'Open Checker Queue'}
+                    </div>
                     <div className="text-[10px] text-slate-400">Maker: {latestReq?.requestedByName || 'System'}</div>
                   </td>
 

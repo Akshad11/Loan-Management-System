@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   ApprovalRecord,
   ApprovalFilterState,
@@ -11,7 +11,7 @@ import { ApprovalQueueFilters } from './ApprovalQueueFilters';
 import { ApprovalQueueTable } from './ApprovalQueueTable';
 import { ApprovalAssignModal } from './ApprovalAssignModal';
 import { ApprovalMatrixView } from './ApprovalMatrixView';
-import { useMockLMSStore } from '../../services/mockService';
+import { useMockLMSStore } from '../../services/lmsStore';
 import { useAuth } from '../../services/authContext';
 import { Shield, CheckSquare, Layers, UserCheck, RefreshCw, Plus, X } from 'lucide-react';
 

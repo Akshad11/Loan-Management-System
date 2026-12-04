@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   Search,
   Filter,
@@ -20,7 +20,7 @@ import {
 import { LoanAccountRecord, LoanFilterState, LoanAccountStatus } from '../../types/loanAccountTypes';
 import { formatCurrencyINR, formatDate } from '../../utils/formatters';
 import { BookLoanModal } from './BookLoanModal';
-import { useMockStore } from '../../services/mockService';
+import { useMockStore } from '../../services/lmsStore';
 
 interface LoansQueueViewProps {
   loans: LoanAccountRecord[];

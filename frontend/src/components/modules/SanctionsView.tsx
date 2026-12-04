@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { SanctionRecord } from '../../types/sanctionTypes';
 import { SanctionsQueueView } from '../sanctions/SanctionsQueueView';
 import { SanctionWorkspaceView } from '../sanctions/SanctionWorkspaceView';
 import { useAuth } from '../../services/authContext';
-import { useMockStore } from '../../services/mockService';
+import { useMockStore } from '../../services/lmsStore';
 
 interface SanctionsViewProps {
   onNavigate?: (moduleName: string) => void;

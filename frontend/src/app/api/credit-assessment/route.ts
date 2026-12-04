@@ -93,6 +93,21 @@ export async function POST(request: Request) {
     const { actorUser } = authResult;
 
     const body = await request.json();
+
+    if (body.applicationId) {
+      const existingAssessment = await prisma.creditAssessment.findFirst({
+        where: { applicationId: body.applicationId },
+      });
+      if (existingAssessment) {
+        return NextResponse.json(
+          {
+            error: `Credit assessment already sent for this application (${existingAssessment.assessmentNumber}, status: ${existingAssessment.status}).`,
+          },
+          { status: 409 }
+        );
+      }
+    }
+
     const count = await prisma.creditAssessment.count();
     const assessmentNumber =
       body.assessmentNumber || `CA-2026-${String(count + 1).padStart(6, '0')}`;

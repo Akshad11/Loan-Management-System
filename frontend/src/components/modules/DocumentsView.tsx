@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useMockLMSStore } from '../../services/mockService';
+﻿import React, { useState } from 'react';
+import { useMockLMSStore } from '../../services/lmsStore';
 import { DocumentVaultTable } from '../documents/DocumentVaultTable';
 import { DocumentExpiryTracker } from '../documents/DocumentExpiryTracker';
 import { DocumentViewerModal } from '../documents/DocumentViewerModal';

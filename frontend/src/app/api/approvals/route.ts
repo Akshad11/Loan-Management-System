@@ -115,6 +115,24 @@ export async function POST(request: Request) {
     const { actorUser } = authResult;
 
     const body = await request.json();
+
+    if (body.applicationId) {
+      const existingApproval = await prisma.approvalRecord.findFirst({
+        where: {
+          applicationId: body.applicationId,
+          status: { not: 'CANCELLED' },
+        },
+      });
+      if (existingApproval) {
+        return NextResponse.json(
+          {
+            error: `Approval dossier already sent for this application (${existingApproval.approvalNumber}, status: ${existingApproval.status}).`,
+          },
+          { status: 409 }
+        );
+      }
+    }
+
     const count = await prisma.approvalRecord.count();
     const approvalNumber =
       body.approvalNumber || `APR-2026-${String(count + 1).padStart(6, '0')}`;

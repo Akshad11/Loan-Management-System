@@ -177,6 +177,8 @@ export function createDisbursementRequest(
     paymentMethod: PaymentMethod;
     purpose?: string;
     notes?: string;
+    assignedTo?: string;
+    assignedToName?: string;
     actorName: string;
     actorRole: string;
     actorId: string;
@@ -261,6 +263,16 @@ export function createDisbursementRequest(
     ctx.disbursements.unshift(disbursement);
   }
 
+  // Prevent duplicate active disbursement requests for the same sanction
+  const existingActiveRequest = disbursement.requests.find((r) =>
+    ['PENDING_APPROVAL', 'APPROVED', 'PROCESSING'].includes(r.status)
+  );
+  if (existingActiveRequest) {
+    throw new Error(
+      `Disbursement request ${existingActiveRequest.requestNumber} has already been sent for this sanction (status: ${existingActiveRequest.status}).`
+    );
+  }
+
   // Critical Invariant: Check remaining amount
   if (params.requestedAmount > disbursement.remainingAmount) {
     throw new Error(
@@ -316,6 +328,9 @@ export function createDisbursementRequest(
     requestedBy: params.actorId,
     requestedByName: params.actorName,
     requestedAt: new Date().toISOString(),
+    assignedTo: params.assignedTo,
+    assignedToName: params.assignedToName,
+    assignedAt: params.assignedTo ? new Date().toISOString() : undefined,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -351,6 +366,8 @@ export function createDisbursementRequest(
     notes: params.notes,
     beneficiaryId: selectedBeneficiaryId,
     newBeneficiary: params.newBeneficiary,
+    assignedTo: params.assignedTo,
+    assignedToName: params.assignedToName,
     actorName: params.actorName,
     actorRole: params.actorRole,
     actorId: params.actorId,

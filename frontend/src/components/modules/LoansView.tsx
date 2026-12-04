@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { LoanAccountRecord } from '../../types/loanAccountTypes';
 import { LoansQueueView } from '../loans/LoansQueueView';
 import { LoanWorkspaceView } from '../loans/LoanWorkspaceView';
 import { useAuth } from '../../services/authContext';
-import { useMockStore } from '../../services/mockService';
+import { useMockStore } from '../../services/lmsStore';
 
 interface LoansViewProps {
   onNavigate?: (moduleName: string) => void;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { DisbursementRecord, PaymentMethod } from '../../types/disbursementTypes';
 import { DisbursementKPIs } from './DisbursementKPIs';
 import { DisbursementFilters } from './DisbursementFilters';
@@ -6,7 +6,7 @@ import { DisbursementTable } from './DisbursementTable';
 import { DisbursementCreateModal } from './DisbursementCreateModal';
 import { DisbursementApprovalModal } from './DisbursementApprovalModal';
 import { DisbursementTransactionModal } from './DisbursementTransactionModal';
-import { useMockStore } from '../../services/mockService';
+import { useMockStore } from '../../services/lmsStore';
 import { useAuth } from '../../services/authContext';
 
 interface DisbursementsQueueViewProps {
@@ -181,6 +181,9 @@ export const DisbursementsQueueView: React.FC<DisbursementsQueueViewProps> = ({
           sanctions={store.sanctions || []}
           disbursements={store.disbursements || []}
           customers={store.customers || []}
+          users={store.users || []}
+          roles={store.roles || []}
+          currentUserId={currentUser.id}
           onCreateRequest={handleCreateRequest}
         />
       )}

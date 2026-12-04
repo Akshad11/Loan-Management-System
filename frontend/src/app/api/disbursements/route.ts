@@ -28,7 +28,7 @@ export async function GET(request: Request) {
           ? { sanctionId }
           : { applicationId: applicationId! },
         include: {
-          requests: true,
+          requests: { orderBy: { createdAt: 'desc' } },
           beneficiaries: true,
           transactions: true,
           history: { orderBy: { timestamp: 'desc' } },
@@ -66,7 +66,7 @@ export async function GET(request: Request) {
     const disbursements = await prisma.disbursement.findMany({
       where,
       include: {
-        requests: true,
+        requests: { orderBy: { createdAt: 'desc' } },
         beneficiaries: true,
         transactions: true,
         history: { orderBy: { timestamp: 'desc' } },
@@ -109,6 +109,8 @@ export async function POST(request: Request) {
       newBeneficiary,
       purpose,
       notes,
+      assignedTo,
+      assignedToName,
       actorName = actorUser.name,
       actorRole = actorUser.roleName,
       actorId = actorUser.id,
@@ -147,7 +149,7 @@ export async function POST(request: Request) {
     let disbursement = await prisma.disbursement.findFirst({
       where: { sanctionId: sanction.id },
       include: {
-        requests: true,
+        requests: { orderBy: { createdAt: 'desc' } },
         beneficiaries: true,
         transactions: true,
       },
@@ -224,11 +226,26 @@ export async function POST(request: Request) {
           },
         },
         include: {
-          requests: true,
+          requests: { orderBy: { createdAt: 'desc' } },
           beneficiaries: true,
           transactions: true,
         },
       });
+    }
+
+    // Prevent duplicate active disbursement requests for the same sanction
+    if (disbursement) {
+      const activeRequest = disbursement.requests.find((r: any) =>
+        ['PENDING_APPROVAL', 'APPROVED', 'PROCESSING'].includes(r.status)
+      );
+      if (activeRequest) {
+        return NextResponse.json(
+          {
+            error: `Disbursement request ${activeRequest.requestNumber} has already been sent for this sanction (status: ${activeRequest.status}).`,
+          },
+          { status: 409 }
+        );
+      }
     }
 
     const currentRemaining = Number(disbursement.remainingAmount);
@@ -293,6 +310,9 @@ export async function POST(request: Request) {
         requestedBy: actorId,
         requestedByName: actorName,
         requestedAt: new Date(),
+        assignedTo: assignedTo || null,
+        assignedToName: assignedToName || null,
+        assignedAt: assignedTo ? new Date() : null,
       },
     });
 
@@ -316,7 +336,7 @@ export async function POST(request: Request) {
         },
       },
       include: {
-        requests: true,
+        requests: { orderBy: { createdAt: 'desc' } },
         beneficiaries: true,
         transactions: true,
         history: { orderBy: { timestamp: 'desc' } },

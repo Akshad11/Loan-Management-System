@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { DisbursementRecord } from '../../types/disbursementTypes';
 import { DisbursementsQueueView } from '../disbursements/DisbursementsQueueView';
 import { DisbursementWorkspaceView } from '../disbursements/DisbursementWorkspaceView';
 import { useAuth } from '../../services/authContext';
-import { useMockStore } from '../../services/mockService';
+import { useMockStore } from '../../services/lmsStore';
 
 interface DisbursementsViewProps {
   onNavigate?: (moduleName: string) => void;
