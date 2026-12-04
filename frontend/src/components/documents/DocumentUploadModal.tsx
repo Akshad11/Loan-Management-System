@@ -45,7 +45,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
   const [category, setCategory] = useState<DocumentCategory>('IDENTITY_PROOF');
   const [documentType, setDocumentType] = useState('PAN_CARD');
   const [documentTitle, setDocumentTitle] = useState('Permanent Account Number (PAN) Card');
-  const [documentNumberMasked, setDocumentNumberMasked] = useState(customer.panMasked || '');
+  const [documentNumberMasked, setDocumentNumberMasked] = useState('');
   const [fileName, setFileName] = useState('');
   const [fileFormat, setFileFormat] = useState<'PDF' | 'JPG' | 'PNG' | 'TIFF'>('PDF');
   const [fileSizeKb, setFileSizeKb] = useState(0);
@@ -56,6 +56,18 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
   const [isReading, setIsReading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      setDocumentNumberMasked('');
+      setFileName('');
+      setFileUrl('');
+      setFileSizeKb(0);
+      setIssuedDate('');
+      setExpiryDate('');
+      setIsReading(false);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -294,7 +306,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               onChange={(e) => setDocumentTitle(e.target.value)}
               required
               className="w-full p-2 bg-white border border-slate-300 rounded text-xs font-semibold"
-              placeholder="e.g. Salary Slips - Oct 2024 to Dec 2024"
+              placeholder="Enter document display title..."
             />
           </div>
 
@@ -308,7 +320,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               value={documentNumberMasked}
               onChange={(e) => setDocumentNumberMasked(e.target.value)}
               className="w-full p-2 bg-white border border-slate-300 rounded text-xs font-mono"
-              placeholder="e.g. ABCDE••••F or Account #•••• 8492"
+              placeholder="Enter document reference number..."
             />
           </div>
 

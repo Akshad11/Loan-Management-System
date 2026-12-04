@@ -40,6 +40,19 @@ export async function initializeChecklistForApplication(
       checklistItems: true,
       collaterals: true,
       coApplicants: true,
+      product: {
+        include: {
+          formTemplates: {
+            include: {
+              versions: {
+                where: { status: 'PUBLISHED' },
+                orderBy: { versionNumber: 'desc' },
+                take: 1,
+              },
+            },
+          },
+        },
+      },
     },
   });
 
@@ -52,13 +65,15 @@ export async function initializeChecklistForApplication(
   }
 
   const hasCollateral = app.collaterals.length > 0;
+  const activeSchema = app.product?.formTemplates?.[0]?.versions?.[0]?.schemaJson as any;
+  const requiresCollateral = activeSchema?.settings?.requiresCollateral ?? hasCollateral;
   const hasCoApplicants = app.coApplicants.length > 0;
 
   // Build tailored checklist items
   const itemsToCreate = STANDARD_CHECKLIST_TEMPLATES.map((tpl) => {
     let isRequired = tpl.isRequired;
     if (tpl.itemCode === 'COLLATERAL_VERIFIED' || tpl.itemCode === 'LEGAL_CLEARED' || tpl.itemCode === 'TECHNICAL_CLEARED') {
-      isRequired = hasCollateral;
+      isRequired = requiresCollateral || hasCollateral;
     }
     if (tpl.itemCode === 'CO_APPLICANT_VERIFIED') {
       isRequired = hasCoApplicants;

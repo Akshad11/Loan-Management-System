@@ -33,6 +33,7 @@ interface CreditReviewWorkbenchProps {
   applicationId: string;
   initialApplication?: any;
   onBack?: () => void;
+  embedded?: boolean;
   currentUser?: {
     id: string;
     name: string;
@@ -46,6 +47,7 @@ export const CreditReviewWorkbench: React.FC<CreditReviewWorkbenchProps> = ({
   applicationId,
   initialApplication,
   onBack,
+  embedded = false,
   currentUser = {
     id: 'user_1',
     name: 'Sunita Patel',
@@ -502,34 +504,45 @@ export const CreditReviewWorkbench: React.FC<CreditReviewWorkbenchProps> = ({
       <div className="bg-slate-900 text-white rounded-xl shadow-lg border border-slate-800 p-6">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <div className="flex items-center gap-3 flex-wrap">
-              <span className="text-xs font-semibold px-2.5 py-1 bg-blue-500/20 text-blue-300 rounded border border-blue-500/30">
-                {application.productName} ({application.productCode})
-              </span>
-              <h1 className="text-2xl font-bold tracking-tight text-white">{application.applicationNumber}</h1>
-              <span
-                className={`text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider ${
-                  application.status === 'APPROVED' || application.status === 'SANCTIONED'
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                    : application.status === 'REJECTED'
-                    ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                    : application.status === 'RETURNED_FOR_CORRECTION'
-                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                    : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                }`}
-              >
-                {application.status.replace(/_/g, ' ')}
-              </span>
-            </div>
+            {!embedded ? (
+              <>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="text-xs font-semibold px-2.5 py-1 bg-blue-500/20 text-blue-300 rounded border border-blue-500/30">
+                    {application.productName} ({application.productCode})
+                  </span>
+                  <h1 className="text-2xl font-bold tracking-tight text-white">{application.applicationNumber}</h1>
+                  <span
+                    className={`text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider ${
+                      application.status === 'APPROVED' || application.status === 'SANCTIONED'
+                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                        : application.status === 'REJECTED'
+                        ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                        : application.status === 'RETURNED_FOR_CORRECTION'
+                        ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                        : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                    }`}
+                  >
+                    {application.status.replace(/_/g, ' ')}
+                  </span>
+                </div>
 
-            <p className="text-slate-400 text-sm mt-1">
-              Primary Borrower:{' '}
-              <strong className="text-slate-200">
-                {application.customer?.name || application.customerName}
-              </strong>{' '}
-              ({application.customer?.panNumberMasked || 'PAN Verified'}) • Branch:{' '}
-              <span className="text-slate-300">{application.branchName || 'Main'}</span>
-            </p>
+                <p className="text-slate-400 text-sm mt-1">
+                  Primary Borrower:{' '}
+                  <strong className="text-slate-200">
+                    {application.customer?.name || application.customerName}
+                  </strong>{' '}
+                  ({application.customer?.panNumberMasked || 'PAN Verified'}) • Branch:{' '}
+                  <span className="text-slate-300">{application.branchName || 'Main'}</span>
+                </p>
+              </>
+            ) : (
+              <div>
+                <div className="text-sm font-bold text-white">Credit Underwriting & Decision Controls</div>
+                <div className="text-xs text-slate-400 mt-0.5">
+                  Progress workflow stages, evaluate checklist & policy deviations, or issue a credit decision.
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Quick Stats & Action Buttons */}
@@ -650,11 +663,15 @@ export const CreditReviewWorkbench: React.FC<CreditReviewWorkbenchProps> = ({
         <nav className="flex space-x-1 min-w-max">
           {[
             { id: 'CHECKLIST', label: `Checklist (${checklist?.passed || 0}/${checklist?.total || 0})`, icon: FileCheck },
-            { id: 'DOCUMENTS', label: `Documents (${documentHub?.verified || 0}/${documentHub?.mandatoryTotal || 0})`, icon: FileText },
+            ...(!embedded
+              ? [{ id: 'DOCUMENTS', label: `Documents (${documentHub?.verified || 0}/${documentHub?.mandatoryTotal || 0})`, icon: FileText }]
+              : []),
             { id: 'DEVIATIONS', label: `Deviations (${deviationsData?.pending || 0} Open)`, icon: Sliders },
-            { id: 'BUREAU', label: 'Credit Bureau', icon: ShieldCheck },
-            { id: 'COLLATERAL', label: 'Collateral & LTV', icon: Building },
-            { id: 'PARTIES', label: 'Borrowers & Co-Applicants', icon: Users },
+            ...(!embedded ? [{ id: 'BUREAU', label: 'Credit Bureau', icon: ShieldCheck }] : []),
+            ...(!embedded && ((application?.requiresCollateral ?? true) || (application?.collaterals?.length ?? 0) > 0)
+              ? [{ id: 'COLLATERAL', label: 'Collateral & LTV', icon: Building }]
+              : []),
+            ...(!embedded ? [{ id: 'PARTIES', label: 'Borrowers & Co-Applicants', icon: Users }] : []),
             { id: 'DECISIONS', label: `Decisions & Returns (${decisionsData?.decisions?.length || 0})`, icon: CheckCircle2 },
             { id: 'READINESS', label: 'Pre-Disbursement Gates', icon: Scale },
           ].map((tab) => {

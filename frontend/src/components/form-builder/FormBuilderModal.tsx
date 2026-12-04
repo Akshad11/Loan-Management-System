@@ -10,6 +10,8 @@ import {
   AlertTriangle,
   Sparkles,
   ArrowLeft,
+  Shield,
+  ShieldOff,
 } from 'lucide-react';
 import {
   LoanProductRecord,
@@ -48,6 +50,18 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [bannerMessage, setBannerMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const requiresCollateral = schema.settings?.requiresCollateral ?? true;
+
+  const handleToggleRequiresCollateral = () => {
+    setSchema((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        requiresCollateral: !(prev.settings?.requiresCollateral ?? true),
+      },
+    }));
+  };
 
   useEffect(() => {
     if (product.activeFormVersion?.schemaJson) {
@@ -374,6 +388,20 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({
 
         {/* Toolbar Center Controls */}
         <div className="flex items-center space-x-2">
+          <button
+            type="button"
+            onClick={handleToggleRequiresCollateral}
+            title="Toggle whether applications under this loan product require collateral"
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 border ${
+              requiresCollateral
+                ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/30'
+                : 'bg-amber-500/20 border-amber-400/40 text-amber-200 hover:bg-amber-500/30'
+            }`}
+          >
+            {requiresCollateral ? <Shield className="w-3.5 h-3.5" /> : <ShieldOff className="w-3.5 h-3.5" />}
+            <span>{requiresCollateral ? 'Collateral: Required' : 'Collateral: Not Required'}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setIsPreviewMode(!isPreviewMode)}

@@ -68,7 +68,38 @@ const MODULE_TITLES: Record<string, string> = {
 const MainAppRouter: React.FC = () => {
   const { authState, resetToDefaultLogin } = useAuth();
   const { getSetting } = useSettings();
-  const [currentModule, setCurrentModule] = useState<string>('dashboard');
+  const [currentModule, setCurrentModuleState] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const hashMod = window.location.hash.replace('#', '').trim();
+      if (hashMod && MODULE_TITLES[hashMod]) return hashMod;
+      const saved = sessionStorage.getItem('lms_current_module');
+      if (saved && MODULE_TITLES[saved]) return saved;
+    }
+    return 'dashboard';
+  });
+
+  const setCurrentModule = (mod: string) => {
+    setCurrentModuleState(mod);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem('lms_current_module', mod);
+      if (window.location.hash !== `#${mod}`) {
+        window.history.replaceState(null, '', `#${mod}`);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onHashChange = () => {
+      const hashMod = window.location.hash.replace('#', '').trim();
+      if (hashMod && MODULE_TITLES[hashMod]) {
+        setCurrentModuleState(hashMod);
+        sessionStorage.setItem('lms_current_module', hashMod);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   const appName = getSetting('application.name', 'FinTech LMS');
 

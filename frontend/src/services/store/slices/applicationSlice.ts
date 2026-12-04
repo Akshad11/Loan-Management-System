@@ -87,6 +87,7 @@ export function createApplication(
     let status: any = 'MISSING';
     let verifiedAt: string | undefined = undefined;
     let verifiedBy: string | undefined = undefined;
+    let fileSizeKb = 0;
 
     if (req.canUseCustomerKyc) {
       const matched = customerDocs.find((cd) => {
@@ -103,6 +104,7 @@ export function createApplication(
         source = 'CUSTOMER_KYC';
         docVaultId = matched.id;
         fileName = matched.fileName;
+        fileSizeKb = matched.fileSizeKb || 0;
         status = 'VERIFIED';
         verifiedAt = matched.verifiedAt || today;
         verifiedBy = matched.verifiedBy || creator;
@@ -118,7 +120,7 @@ export function createApplication(
       documentVaultId: docVaultId,
       fileName,
       fileFormat: 'PDF',
-      fileSizeKb: 450,
+      fileSizeKb,
       status,
       isMandatory: req.isMandatory,
       uploadedAt: status === 'VERIFIED' ? today : undefined,
@@ -788,124 +790,155 @@ export function submitApplication(
   });
 
   // Auto-create pending credit assessment if not present
-  let existingAssessment = ctx.creditAssessments.find((ca) => ca.applicationId === appId);
-  if (!existingAssessment) {
-    const assessmentSeq = ctx.nextAssessmentSeq++;
-    const caNumber = `CA-2026-000${assessmentSeq}`;
-    const customer = ctx.customers.find((c) => c.id === app.customerId);
-    const proposedEmi = calculateEMI(app.requestedAmount, app.interestRate || 12.0, app.requestedTenureMonths);
-    const netInc = app.customerMonthlyIncome || ((customer as any)?.financialProfile?.monthlyIncome) || 50000;
-    const foir = Number(((proposedEmi / netInc) * 100).toFixed(2));
-
-    const newAssessment: CreditAssessmentRecord = {
-      id: `ca_${Date.now()}`,
-      assessmentNumber: caNumber,
-      applicationId: app.id,
-      applicationNumber: app.applicationNumber,
-      customerId: app.customerId,
-      customerNumber: app.customerNumber,
-      customerName: app.customerName,
-      customerMobile: app.customerMobile,
-      customerKycStatus: app.customerKycStatus,
-      branchId: app.branchId,
-      branchName: app.branchName,
-      productCode: app.productCode,
-      productName: app.productName,
-      applicationDate: app.applicationDate,
-      requestedAmount: app.requestedAmount,
-      requestedTenureMonths: app.requestedTenureMonths,
-      requestedInterestRate: app.interestRate,
-      requestedFrequency: app.repaymentFrequency,
-      purpose: app.purpose,
-      status: 'PENDING',
-      ageDays: 0,
-      priority: app.priority,
-      incomeSourceType: (app.customerEmploymentType as any) || 'SALARIED',
-      employerOrBusinessName: (customer as any)?.employment?.employerName || (customer as any)?.employment?.businessName || 'Declared Employment',
-      employmentVintageYears: (customer as any)?.employment?.workExperienceYears || 3,
-      employmentVintageMonths: 0,
-      employmentStability: 'STABLE',
-      monthlyGrossIncome: Math.round(netInc * 1.15),
-      monthlyNetIncome: netInc,
-      otherMonthlyIncome: 0,
-      totalConsideredIncome: netInc,
-      obligations: [],
-      totalExistingOutstanding: app.customerTotalExposure || 0,
-      totalExistingMonthlyEmi: 0,
-      existingObligationRatio: 0,
-      proposedEmi,
-      postApplicationObligationRatio: foir,
-      bankingIndicators: {
-        primaryBank: 'Operating Bank Account',
-        accountType: 'SAVINGS_SALARY',
-        averageMonthlyBalance: Math.round(netInc * 0.75),
-        salaryCreditsStatus: 'REGULAR',
-        salaryCreditAverage: netInc,
-        recentBounceCount: 0,
-        overdraftUsage: 'NONE',
-        monthlyCreditTransactionCount: 15,
-        monthlyDebitTransactionCount: 35,
-        recentTransactionTrend: 'STABLE',
-        inwardChequeReturnCount: 0,
-        outwardChequeReturnCount: 0,
-        cashDepositPercentage: 2.0,
-      },
-      creditHistory: {
-        bureauScore: ((customer as any)?.creditScore?.score) || 735,
-        bureauName: 'TransUnion CIBIL (Mock Credit Bureau Data)',
-        scoreDate: today,
-        scoreBand: 'GOOD',
-        activeAccountsCount: app.customerExistingLoansCount || 0,
-        closedAccountsCount: 2,
-        delinquenciesCount: 0,
-        recentDpdDays: 0,
-        writeOffsCount: 0,
-        suitFiled: false,
-        enquiriesLast6Months: 1,
-        accounts: [],
-        negativeIndicators: [],
-      },
-      riskIndicators: [],
-      rules: [],
-      conditions: [],
-      recommendation: 'RECOMMEND_APPROVE',
-      recommendedAmount: app.requestedAmount,
-      recommendedTenureMonths: app.requestedTenureMonths,
-      recommendedInterestRate: app.interestRate,
-      recommendationNotes: '',
-      underwriterNotes: '',
-      currentVersion: 1,
-      versions: [],
-      history: [
-        {
-          id: `cahist_${Date.now()}`,
-          assessmentId: `ca_${Date.now()}`,
-          timestamp: `${today} ${nowTime}`,
-          eventType: 'ASSESSMENT_CREATED',
-          eventTitle: 'Credit Assessment Auto-Initiated upon Submission',
-          actor: submittedBy,
-          actorRole: 'Origination Engine',
-          newState: 'PENDING',
-          notes: `Auto-originated from submitted application ${app.applicationNumber}.`,
-        },
-      ],
-      createdDate: today,
-      updatedDate: today,
-    };
-
-    ctx.creditAssessments.unshift(newAssessment);
-  }
+  ensureCreditAssessmentForApplication(ctx, app, submittedBy);
 
   ctx.syncApi('/api/applications', 'PUT', {
     id: app.id,
     status: 'SUBMITTED',
-    submittedAt: app.submittedAt,
+    submittedAt: new Date().toISOString(),
     submittedBy: app.submittedBy,
     submissionDeclarations: app.submissionDeclarations,
   });
 
   ctx.notify();
   return app;
+}
+
+function ensureCreditAssessmentForApplication(
+  ctx: LMSStoreContext,
+  app: LoanApplicationRecord,
+  submittedBy: string
+) {
+  const existingAssessment = ctx.creditAssessments.find((ca) => ca.applicationId === app.id);
+  if (existingAssessment) return existingAssessment;
+
+  const today = new Date().toISOString().split('T')[0];
+  const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const assessmentSeq = ctx.nextAssessmentSeq++;
+  const caNumber = `CA-2026-000${assessmentSeq}`;
+  const customer = ctx.customers.find((c) => c.id === app.customerId);
+  const proposedEmi = calculateEMI(app.requestedAmount, app.interestRate || 12.0, app.requestedTenureMonths);
+  const netInc = app.customerMonthlyIncome || ((customer as any)?.financialProfile?.monthlyIncome) || 50000;
+  const foir = Number(((proposedEmi / (netInc || 1)) * 100).toFixed(2));
+  const assessmentId = `ca_${Date.now()}`;
+
+  const newAssessment: CreditAssessmentRecord = {
+    id: assessmentId,
+    assessmentNumber: caNumber,
+    applicationId: app.id,
+    applicationNumber: app.applicationNumber,
+    customerId: app.customerId,
+    customerNumber: app.customerNumber,
+    customerName: app.customerName,
+    customerMobile: app.customerMobile,
+    customerKycStatus: app.customerKycStatus,
+    branchId: app.branchId,
+    branchName: app.branchName,
+    productCode: app.productCode,
+    productName: app.productName,
+    applicationDate: app.applicationDate,
+    requestedAmount: app.requestedAmount,
+    requestedTenureMonths: app.requestedTenureMonths,
+    requestedInterestRate: app.interestRate,
+    requestedFrequency: app.repaymentFrequency,
+    purpose: app.purpose,
+    status: 'PENDING',
+    ageDays: 0,
+    priority: app.priority,
+    incomeSourceType: (app.customerEmploymentType as any) || 'SALARIED',
+    employerOrBusinessName: (customer as any)?.employment?.employerName || (customer as any)?.employment?.businessName || 'Declared Employment',
+    employmentVintageYears: (customer as any)?.employment?.workExperienceYears || 3,
+    employmentVintageMonths: 0,
+    employmentStability: 'STABLE',
+    monthlyGrossIncome: Math.round(netInc * 1.15),
+    monthlyNetIncome: netInc,
+    otherMonthlyIncome: 0,
+    totalConsideredIncome: netInc,
+    obligations: [],
+    totalExistingOutstanding: app.customerTotalExposure || 0,
+    totalExistingMonthlyEmi: 0,
+    existingObligationRatio: 0,
+    proposedEmi,
+    postApplicationObligationRatio: foir,
+    bankingIndicators: {
+      primaryBank: 'Operating Bank Account',
+      accountType: 'SAVINGS_SALARY',
+      averageMonthlyBalance: Math.round(netInc * 0.75),
+      salaryCreditsStatus: 'REGULAR',
+      salaryCreditAverage: netInc,
+      recentBounceCount: 0,
+      overdraftUsage: 'NONE',
+      monthlyCreditTransactionCount: 15,
+      monthlyDebitTransactionCount: 35,
+      recentTransactionTrend: 'STABLE',
+      inwardChequeReturnCount: 0,
+      outwardChequeReturnCount: 0,
+      cashDepositPercentage: 2.0,
+    },
+    creditHistory: {
+      bureauScore: ((customer as any)?.creditScore?.score) || 735,
+      bureauName: 'TransUnion CIBIL',
+      scoreDate: today,
+      scoreBand: 'GOOD',
+      activeAccountsCount: app.customerExistingLoansCount || 0,
+      closedAccountsCount: 0,
+      delinquenciesCount: 0,
+      recentDpdDays: 0,
+      writeOffsCount: 0,
+      suitFiled: false,
+      enquiriesLast6Months: 0,
+      accounts: [],
+      negativeIndicators: [],
+    },
+    riskIndicators: [],
+    rules: [],
+    conditions: [],
+    recommendation: 'RECOMMEND_APPROVE',
+    recommendedAmount: app.requestedAmount,
+    recommendedTenureMonths: app.requestedTenureMonths,
+    recommendedInterestRate: app.interestRate,
+    recommendationNotes: '',
+    underwriterNotes: '',
+    currentVersion: 1,
+    versions: [],
+    history: [
+      {
+        id: `cahist_${Date.now()}`,
+        assessmentId,
+        timestamp: `${today} ${nowTime}`,
+        eventType: 'ASSESSMENT_CREATED',
+        eventTitle: 'Credit Assessment Auto-Initiated upon Submission',
+        actor: submittedBy,
+        actorRole: 'Origination Engine',
+        newState: 'PENDING',
+        notes: `Auto-originated from submitted application ${app.applicationNumber}.`,
+      },
+    ],
+    createdDate: today,
+    updatedDate: today,
+  };
+
+  ctx.creditAssessments.unshift(newAssessment);
+  ctx.syncApi('/api/credit-assessment', 'POST', {
+    id: assessmentId,
+    assessmentNumber: caNumber,
+    applicationId: app.id,
+    applicationNumber: app.applicationNumber,
+    customerId: app.customerId,
+    customerNumber: app.customerNumber,
+    customerName: app.customerName,
+    status: 'PENDING',
+    monthlyIncome: netInc,
+    proposedEmi,
+    foirPercent: foir,
+    requestedAmount: app.requestedAmount,
+    recommendedAmount: app.requestedAmount,
+    recommendedTenureMonths: app.requestedTenureMonths,
+    recommendedInterestRate: app.interestRate,
+    assignedAssessorName: submittedBy,
+  });
+
+  return newAssessment;
 }
 
 export function cancelApplication(
@@ -1034,6 +1067,8 @@ export function submitApplicationFormResponse(
     description: `Structured Product Application Form submitted for ${app.applicationNumber}.`,
     details: 'All 5 pages completed with legal declarations and digital signature.',
   });
+
+  ensureCreditAssessmentForApplication(ctx, app, submittedBy);
 
   ctx.syncApi(`/api/applications/${applicationId}/form-response`, 'POST', {
     responses,

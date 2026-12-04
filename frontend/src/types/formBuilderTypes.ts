@@ -115,6 +115,7 @@ export interface FormSchemaDefinition {
     allowSaveDraft?: boolean;
     requireSignature?: boolean;
     autoAdvanceOnSelect?: boolean;
+    requiresCollateral?: boolean;
   };
 }
 

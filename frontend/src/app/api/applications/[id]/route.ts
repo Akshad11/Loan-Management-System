@@ -26,8 +26,22 @@ export async function GET(
         coApplicants: true,
         guarantors: true,
         documents: true,
+        collaterals: true,
         history: { orderBy: { timestamp: 'desc' } },
         formResponse: true,
+        product: {
+          include: {
+            formTemplates: {
+              include: {
+                versions: {
+                  where: { status: 'PUBLISHED' },
+                  orderBy: { versionNumber: 'desc' },
+                  take: 1,
+                },
+              },
+            },
+          },
+        },
       },
     });
 
@@ -35,8 +49,12 @@ export async function GET(
       return NextResponse.json({ error: 'Application not found' }, { status: 404 });
     }
 
+    const activeSchema = app.product?.formTemplates?.[0]?.versions?.[0]?.schemaJson as any;
+    const requiresCollateral = activeSchema?.settings?.requiresCollateral ?? true;
+
     return NextResponse.json({
       ...app,
+      requiresCollateral,
       requestedAmount: Number(app.requestedAmount),
       interestRate: Number(app.interestRate),
       customerMonthlyIncome: Number(app.customerMonthlyIncome),

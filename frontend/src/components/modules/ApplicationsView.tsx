@@ -69,7 +69,20 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
   // Modal & Drawer State
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingApplication, setEditingApplication] = useState<LoanApplicationRecord | null>(null);
-  const [selectedApplicationId, setSelectedApplicationId] = useState<string | null>(null);
+  const [selectedApplicationId, setSelectedApplicationIdState] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      return sessionStorage.getItem('lms_selected_app_id');
+    }
+    return null;
+  });
+
+  const setSelectedApplicationId = (id: string | null) => {
+    setSelectedApplicationIdState(id);
+    if (typeof window !== 'undefined') {
+      if (id) sessionStorage.setItem('lms_selected_app_id', id);
+      else sessionStorage.removeItem('lms_selected_app_id');
+    }
+  };
   const [submittingApp, setSubmittingApp] = useState<LoanApplicationRecord | null>(null);
   const [cancellingApp, setCancellingApp] = useState<LoanApplicationRecord | null>(null);
 
@@ -191,6 +204,49 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
 
   return (
     <div id="loan-applications-view-root" className="space-y-6">
+      {selectedApplication ? (
+        <ApplicationDetailsDrawer
+          isOpen={!!selectedApplication}
+          onClose={() => setSelectedApplicationId(null)}
+          application={selectedApplication}
+          products={loanProductsConfig}
+          allCustomers={customers}
+          branches={branches}
+          customerVaultDocuments={documents.filter((d) => d.customerId === selectedApplication.customerId)}
+          onEditTerms={(app) => {
+            setEditingApplication(app);
+            setIsFormModalOpen(true);
+          }}
+          onAddCoApplicant={(appId, payload) => addCoApplicant(appId, payload)}
+          onRemoveCoApplicant={(appId, coAppId) => removeCoApplicant(appId, coAppId)}
+          onAddGuarantor={(appId, payload) => addGuarantor(appId, payload)}
+          onRemoveGuarantor={(appId, guarId) => removeGuarantor(appId, guarId)}
+          onUploadDocument={(appId, payload) =>
+            uploadApplicationDocument(appId, {
+              ...payload,
+              uploadedBy: user?.name || 'Loan Officer',
+            })
+          }
+          onLinkKycDocument={(appId, docType, vaultDocId) => linkCustomerKycDocument(appId, docType, vaultDocId)}
+          onVerifyDocument={(appId, docId, notes) =>
+            verifyApplicationDocument(appId, docId, user?.name || 'Loan Officer', notes || '')
+          }
+          onRejectDocument={(appId, docId, reason) =>
+            rejectApplicationDocument(appId, docId, user?.name || 'Loan Officer', reason)
+          }
+          onRemoveDocument={(appId, docId) => removeApplicationDocument(appId, docId)}
+          onSubmitApplication={(appId, declarations) => {
+            submitApplication(appId, declarations);
+          }}
+          onCancelApplication={(appId, reason) => {
+            cancelApplication(appId, reason);
+            setSelectedApplicationId(null);
+          }}
+          onViewCustomerProfile={onNavigateToCustomer}
+          validateForSubmission={(appId) => validateApplicationForSubmission(appId)}
+        />
+      ) : (
+        <>
       {/* PAGE HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-slate-200 gap-4">
         <div>
@@ -310,6 +366,8 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
         canSubmit={true}
         canCancel={true}
       />
+        </>
+      )}
 
       {/* CREATE / EDIT APPLICATION MODAL */}
       {isFormModalOpen && (
@@ -334,51 +392,6 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
           branches={branches}
           editingApplication={editingApplication}
           currentUser={user?.name || ''}
-        />
-      )}
-
-      {/* FULL DETAILS DRAWER (WORKBENCH) */}
-      {selectedApplication && (
-        <ApplicationDetailsDrawer
-          isOpen={!!selectedApplication}
-          onClose={() => setSelectedApplicationId(null)}
-          application={selectedApplication}
-          products={loanProductsConfig}
-          allCustomers={customers}
-          branches={branches}
-          customerVaultDocuments={documents.filter((d) => d.customerId === selectedApplication.customerId)}
-          onEditTerms={(app) => {
-            setEditingApplication(app);
-            setIsFormModalOpen(true);
-          }}
-          onAddCoApplicant={(appId, payload) => addCoApplicant(appId, payload)}
-          onRemoveCoApplicant={(appId, coAppId) => removeCoApplicant(appId, coAppId)}
-          onAddGuarantor={(appId, payload) => addGuarantor(appId, payload)}
-          onRemoveGuarantor={(appId, guarId) => removeGuarantor(appId, guarId)}
-          onUploadDocument={(appId, payload) =>
-            uploadApplicationDocument(appId, {
-              ...payload,
-              uploadedBy: user?.name || 'Loan Officer',
-            })
-          }
-          onLinkKycDocument={(appId, docType, vaultDocId) => linkCustomerKycDocument(appId, docType, vaultDocId)}
-          onVerifyDocument={(appId, docId, notes) =>
-            verifyApplicationDocument(appId, docId, user?.name || 'Loan Officer', notes || '')
-          }
-          onRejectDocument={(appId, docId, reason) =>
-            rejectApplicationDocument(appId, docId, user?.name || 'Loan Officer', reason)
-          }
-          onRemoveDocument={(appId, docId) => removeApplicationDocument(appId, docId)}
-          onSubmitApplication={(appId, declarations) => {
-            submitApplication(appId, declarations);
-            setSelectedApplicationId(null);
-          }}
-          onCancelApplication={(appId, reason) => {
-            cancelApplication(appId, reason);
-            setSelectedApplicationId(null);
-          }}
-          onViewCustomerProfile={onNavigateToCustomer}
-          validateForSubmission={(appId) => validateApplicationForSubmission(appId)}
         />
       )}
 

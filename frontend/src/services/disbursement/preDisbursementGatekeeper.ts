@@ -51,6 +51,19 @@ export async function executePreDisbursementGatekeeper(
       documents: true,
       deviations: true,
       collaterals: true,
+      product: {
+        include: {
+          formTemplates: {
+            include: {
+              versions: {
+                where: { status: 'PUBLISHED' },
+                orderBy: { versionNumber: 'desc' },
+                take: 1,
+              },
+            },
+          },
+        },
+      },
       approvals: { include: { conditions: true }, orderBy: { createdAt: 'desc' }, take: 1 },
       sanctions: { include: { conditions: true }, orderBy: { createdAt: 'desc' }, take: 1 },
       decisions: { orderBy: { createdAt: 'desc' }, take: 1 },
@@ -133,9 +146,20 @@ export async function executePreDisbursementGatekeeper(
   });
 
   // 6. Required Collateral Verified (Legal & Tech)
+  const activeSchema = app.product?.formTemplates?.[0]?.versions?.[0]?.schemaJson as any;
+  const requiresCollateral = activeSchema?.settings?.requiresCollateral ?? true;
+
   let collateralBlocked = false;
   let collateralReason: string | undefined = undefined;
-  if (app.collaterals.length > 0) {
+  let collateralDetails: string | undefined = undefined;
+
+  if (!requiresCollateral && app.collaterals.length === 0) {
+    collateralBlocked = false;
+    collateralDetails = 'Collateral is not required for this loan product.';
+  } else if (requiresCollateral && app.collaterals.length === 0) {
+    collateralBlocked = true;
+    collateralReason = 'Collateral is required for this loan product, but no pledged collateral asset has been added.';
+  } else if (app.collaterals.length > 0) {
     const unverifiedCollat = app.collaterals.filter(
       (c) => c.legalVerificationStatus !== 'CLEARED' || c.technicalStatus !== 'APPROVED'
     );
@@ -150,6 +174,7 @@ export async function executePreDisbursementGatekeeper(
     title: 'Pledged Collateral Legal & Technical Clearance',
     status: !collateralBlocked ? 'PASS' : 'BLOCKED',
     reason: collateralReason,
+    details: collateralDetails,
   });
 
   // 7. Eligibility Valid (Income and FOIR recorded)

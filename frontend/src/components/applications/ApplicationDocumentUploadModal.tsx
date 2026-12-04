@@ -24,12 +24,13 @@ export const ApplicationDocumentUploadModal: React.FC<ApplicationDocumentUploadM
   isOpen,
   onClose,
   onUpload,
-  initialDocumentType = 'BANK_STATEMENT',
-  initialDocumentTitle = 'Bank Operating Account Statement',
+  initialDocumentType = '',
+  initialDocumentTitle = '',
   isMandatory = true,
 }) => {
-  const [documentType] = useState(initialDocumentType);
-  const [documentTitle] = useState(initialDocumentTitle);
+  const isCustomMode = !initialDocumentType;
+  const [documentType, setDocumentType] = useState(initialDocumentType || 'IDENTITY_PROOF');
+  const [documentTitle, setDocumentTitle] = useState(initialDocumentTitle || '');
   const [fileName, setFileName] = useState('');
   const [fileFormat, setFileFormat] = useState<'PDF' | 'JPG' | 'PNG' | 'DOCX'>('PDF');
   const [fileSizeKb, setFileSizeKb] = useState<number>(0);
@@ -41,13 +42,15 @@ export const ApplicationDocumentUploadModal: React.FC<ApplicationDocumentUploadM
 
   React.useEffect(() => {
     if (isOpen) {
+      setDocumentType(initialDocumentType || 'IDENTITY_PROOF');
+      setDocumentTitle(initialDocumentTitle || '');
       setFileName('');
       setFileUrl('');
       setFileSizeKb(0);
       setNotes('');
       setIsReading(false);
     }
-  }, [isOpen]);
+  }, [isOpen, initialDocumentType, initialDocumentTitle]);
 
   const handleFilePicked = (file: File) => {
     setFileName(file.name);
@@ -76,7 +79,7 @@ export const ApplicationDocumentUploadModal: React.FC<ApplicationDocumentUploadM
 
     onUpload({
       documentType,
-      documentTitle,
+      documentTitle: documentTitle.trim() || documentType.replace(/_/g, ' '),
       fileName,
       fileFormat,
       fileSizeKb,
@@ -91,21 +94,56 @@ export const ApplicationDocumentUploadModal: React.FC<ApplicationDocumentUploadM
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Upload Application Document — ${documentTitle}`}
+      title={isCustomMode ? 'Upload Missing / Additional Document' : `Upload Application Document — ${documentTitle}`}
       maxWidth="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-            Document Requirement
-          </label>
-          <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 flex items-center justify-between">
-            <span>{documentTitle}</span>
-            <span className="font-mono text-[10px] bg-slate-200 px-2 py-0.5 rounded text-slate-700 font-bold">
-              {documentType}
-            </span>
+        {isCustomMode ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                Document Type *
+              </label>
+              <select
+                value={documentType}
+                onChange={(e) => setDocumentType(e.target.value)}
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white font-medium"
+              >
+                <option value="IDENTITY_PROOF">Identity Proof (PAN / Aadhaar)</option>
+                <option value="ADDRESS_PROOF">Address Proof</option>
+                <option value="INCOME_PROOF">Income Proof / Salary Slips / ITR</option>
+                <option value="BANK_STATEMENT">Bank Statement</option>
+                <option value="PROPERTY_TITLE_DEED">Collateral / Property Document</option>
+                <option value="OTHER">Other Supporting Document</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                Document Title *
+              </label>
+              <input
+                type="text"
+                required
+                value={documentTitle}
+                onChange={(e) => setDocumentTitle(e.target.value)}
+                placeholder="Enter document title..."
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white"
+              />
+            </div>
           </div>
-        </div>
+        ) : (
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+              Document Requirement
+            </label>
+            <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 flex items-center justify-between">
+              <span>{documentTitle}</span>
+              <span className="font-mono text-[10px] bg-slate-200 px-2 py-0.5 rounded text-slate-700 font-bold">
+                {documentType}
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Drag & drop file input */}
         <div
@@ -228,7 +266,7 @@ export const ApplicationDocumentUploadModal: React.FC<ApplicationDocumentUploadM
           </label>
           <textarea
             rows={2}
-            placeholder="e.g. Scanned copy with self-attestation and employer stamp..."
+            placeholder="Enter verification remarks or notes..."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"

@@ -333,6 +333,48 @@ export async function POST(
         },
       });
 
+      // 4. Auto-create pending CreditAssessment if not already present
+      const existingAssessment = await tx.creditAssessment.findFirst({
+        where: { applicationId: application.id },
+      });
+      if (!existingAssessment) {
+        const count = await tx.creditAssessment.count();
+        const assessmentNumber = `CA-2026-${String(count + 1).padStart(6, '0')}`;
+        const reqAmt = !isNaN(newAmount) && newAmount > 0 ? newAmount : Number(application.requestedAmount);
+        const monthlyIncome = Number(application.customerMonthlyIncome || 50000);
+        const rate = Number(application.interestRate || 10.5) / 12 / 100;
+        const tenure = application.requestedTenureMonths || 36;
+        const proposedEmi =
+          rate > 0
+            ? Math.round((reqAmt * rate * Math.pow(1 + rate, tenure)) / (Math.pow(1 + rate, tenure) - 1))
+            : Math.round(reqAmt / tenure);
+        const foirPercent = Number(((proposedEmi / (monthlyIncome || 1)) * 100).toFixed(2));
+
+        await tx.creditAssessment.create({
+          data: {
+            assessmentNumber,
+            applicationId: application.id,
+            applicationNumber: application.applicationNumber,
+            customerId: application.customerId,
+            customerNumber: application.customerNumber,
+            customerName: application.customerName,
+            status: 'PENDING',
+            riskCategory: 'LOW',
+            creditScore: 735,
+            monthlyIncome,
+            existingObligations: 0,
+            proposedEmi,
+            foirPercent,
+            maxEligibleAmount: reqAmt,
+            recommendedAmount: reqAmt,
+            recommendedTenure: tenure,
+            recommendedRate: Number(application.interestRate || 10.5),
+            recommendationStatus: 'RECOMMEND_APPROVAL',
+            assignedOfficer: submittedBy || application.loanOfficer || 'Underwriting Queue',
+          },
+        });
+      }
+
       return {
         application: updatedApp,
         formResponse: formResp,

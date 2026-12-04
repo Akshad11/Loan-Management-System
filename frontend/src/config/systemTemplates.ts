@@ -325,6 +325,7 @@ export const HOME_LOAN_FORM_SCHEMA: FormSchemaDefinition = {
   settings: {
     allowSaveDraft: true,
     requireSignature: true,
+    requiresCollateral: true,
   },
 };
 

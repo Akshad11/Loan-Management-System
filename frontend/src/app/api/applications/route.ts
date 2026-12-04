@@ -313,13 +313,63 @@ export async function PUT(request: Request) {
     if (data.notes !== undefined) updateData.notes = data.notes;
     if (data.rejectionReason !== undefined) updateData.rejectionReason = data.rejectionReason;
     if (data.cancellationReason !== undefined) updateData.cancellationReason = data.cancellationReason;
-    if (data.submittedAt) updateData.submittedAt = new Date(data.submittedAt);
+    if (data.submittedAt) {
+      const parsedDate = new Date(data.submittedAt);
+      if (!isNaN(parsedDate.getTime())) {
+        updateData.submittedAt = parsedDate;
+      } else if (data.status === 'SUBMITTED') {
+        updateData.submittedAt = new Date();
+      }
+    }
     if (data.submittedBy) updateData.submittedBy = data.submittedBy;
 
     const app = await prisma.loanApplication.update({
       where: { id },
       data: updateData,
     });
+
+    if (data.status === 'SUBMITTED') {
+      const existingAssessment = await prisma.creditAssessment.findFirst({
+        where: { applicationId: app.id },
+      });
+      if (!existingAssessment) {
+        const count = await prisma.creditAssessment.count();
+        const assessmentNumber = `CA-2026-${String(count + 1).padStart(6, '0')}`;
+        const reqAmt = Number(app.requestedAmount || 0);
+        const monthlyIncome = Number(app.customerMonthlyIncome || 50000);
+        const rate = Number(app.interestRate || 10.5) / 12 / 100;
+        const tenure = app.requestedTenureMonths || 36;
+        const proposedEmi =
+          rate > 0
+            ? Math.round((reqAmt * rate * Math.pow(1 + rate, tenure)) / (Math.pow(1 + rate, tenure) - 1))
+            : Math.round(reqAmt / tenure);
+        const foirPercent = Number(((proposedEmi / (monthlyIncome || 1)) * 100).toFixed(2));
+
+        await prisma.creditAssessment.create({
+          data: {
+            assessmentNumber,
+            applicationId: app.id,
+            applicationNumber: app.applicationNumber,
+            customerId: app.customerId,
+            customerNumber: app.customerNumber,
+            customerName: app.customerName,
+            status: 'PENDING',
+            riskCategory: 'LOW',
+            creditScore: 735,
+            monthlyIncome,
+            existingObligations: 0,
+            proposedEmi,
+            foirPercent,
+            maxEligibleAmount: reqAmt,
+            recommendedAmount: reqAmt,
+            recommendedTenure: tenure,
+            recommendedRate: Number(app.interestRate || 10.5),
+            recommendationStatus: 'RECOMMEND_APPROVAL',
+            assignedOfficer: data.submittedBy || app.loanOfficer || 'Underwriting Queue',
+          },
+        });
+      }
+    }
 
     if (historyEvent) {
       await prisma.applicationHistory.create({
