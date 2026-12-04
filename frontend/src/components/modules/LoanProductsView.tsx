@@ -388,7 +388,7 @@ export const LoanProductsView: React.FC<{ onNavigate?: (mod: string) => void }> 
           currentUser={currentUser}
           onPublishSuccess={() => {
             fetchProducts();
-            mockLMSStore.hydrateFromBackend(true);
+            mockLMSStore.loadFromDatabase();
             setBuilderProduct(null);
           }}
         />
