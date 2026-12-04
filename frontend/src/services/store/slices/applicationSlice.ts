@@ -76,7 +76,7 @@ export function createApplication(
   const today = new Date().toISOString().split('T')[0];
   const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const appId = `app_${Date.now()}`;
-  const creator = payload.createdBy || 'Anita Deshmukh';
+  const creator = payload.createdBy || payload.loanOfficer || 'Loan Officer';
 
   // Prepare documents from product requirements template
   const customerDocs = ctx.documents.filter((d) => d.customerId === customer.id);
@@ -478,6 +478,7 @@ export function uploadApplicationDocument(
     fileName: string;
     fileFormat: 'PDF' | 'JPG' | 'PNG' | 'DOCX';
     fileSizeKb: number;
+    fileUrl?: string;
     isMandatory?: boolean;
     notes?: string;
     uploadedBy?: string;
@@ -495,6 +496,7 @@ export function uploadApplicationDocument(
     existing.fileName = payload.fileName;
     existing.fileFormat = payload.fileFormat;
     existing.fileSizeKb = payload.fileSizeKb;
+    existing.fileUrl = payload.fileUrl;
     existing.status = 'UNDER_REVIEW';
     existing.uploadedAt = today;
     existing.uploadedBy = actor;
@@ -510,6 +512,7 @@ export function uploadApplicationDocument(
       fileName: payload.fileName,
       fileFormat: payload.fileFormat,
       fileSizeKb: payload.fileSizeKb,
+      fileUrl: payload.fileUrl,
       status: 'UNDER_REVIEW',
       isMandatory: payload.isMandatory ?? true,
       uploadedAt: today,
@@ -529,6 +532,17 @@ export function uploadApplicationDocument(
   });
 
   ctx.notify();
+  ctx.syncApi(`/api/applications/${app.id}/documents`, 'POST', {
+    documentType: existing.documentType,
+    documentTitle: existing.documentTitle,
+    fileName: existing.fileName,
+    fileFormat: existing.fileFormat,
+    fileSizeKb: existing.fileSizeKb,
+    fileUrl: existing.fileUrl,
+    isMandatory: existing.isMandatory,
+    notes: existing.notes,
+    uploadedBy: actor,
+  });
   return existing;
 }
 
@@ -562,6 +576,10 @@ export function verifyApplicationDocument(
   });
 
   ctx.notify();
+  ctx.syncApi(`/api/applications/${app.id}/documents/${doc.id}/verify`, 'POST', {
+    action: 'VERIFY',
+    notes,
+  });
 }
 
 export function rejectApplicationDocument(
@@ -593,6 +611,11 @@ export function rejectApplicationDocument(
   });
 
   ctx.notify();
+  ctx.syncApi(`/api/applications/${app.id}/documents/${doc.id}/verify`, 'POST', {
+    action: 'REJECT',
+    reason,
+    notes,
+  });
 }
 
 export function removeApplicationDocument(ctx: LMSStoreContext, appId: string, docId: string, actor: string = 'Anita Deshmukh') {
@@ -620,6 +643,7 @@ export function removeApplicationDocument(ctx: LMSStoreContext, appId: string, d
   });
 
   ctx.notify();
+  ctx.syncApi(`/api/applications/${app.id}/documents?docId=${docId}`, 'DELETE');
 }
 
 export function validateApplicationForSubmission(ctx: LMSStoreContext, appId: string): ApplicationValidationResult {

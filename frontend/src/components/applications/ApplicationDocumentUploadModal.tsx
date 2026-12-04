@@ -11,6 +11,7 @@ interface ApplicationDocumentUploadModalProps {
     fileName: string;
     fileFormat: 'PDF' | 'JPG' | 'PNG' | 'DOCX';
     fileSizeKb: number;
+    fileUrl?: string;
     isMandatory?: boolean;
     notes?: string;
   }) => void;
@@ -31,32 +32,47 @@ export const ApplicationDocumentUploadModal: React.FC<ApplicationDocumentUploadM
   const [documentTitle] = useState(initialDocumentTitle);
   const [fileName, setFileName] = useState('');
   const [fileFormat, setFileFormat] = useState<'PDF' | 'JPG' | 'PNG' | 'DOCX'>('PDF');
-  const [fileSizeKb, setFileSizeKb] = useState<number>(1450);
+  const [fileSizeKb, setFileSizeKb] = useState<number>(0);
+  const [fileUrl, setFileUrl] = useState<string>('');
   const [notes, setNotes] = useState('');
+  const [isReading, setIsReading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Auto generate file name suggestion if empty
   React.useEffect(() => {
-    if (!fileName && documentTitle) {
-      const sanitized = documentTitle.replace(/[^a-zA-Z0-9]/g, '_');
-      setFileName(`${sanitized}_Verified.${fileFormat.toLowerCase()}`);
+    if (isOpen) {
+      setFileName('');
+      setFileUrl('');
+      setFileSizeKb(0);
+      setNotes('');
+      setIsReading(false);
     }
-  }, [documentTitle, fileFormat, fileName]);
+  }, [isOpen]);
 
   const handleFilePicked = (file: File) => {
     setFileName(file.name);
-    setFileSizeKb(Math.round(file.size / 1024) || 250);
+    setFileSizeKb(Math.round(file.size / 1024) || 1);
     const lower = file.name.toLowerCase();
     if (lower.endsWith('.pdf')) setFileFormat('PDF');
     else if (lower.endsWith('.png')) setFileFormat('PNG');
     else if (lower.endsWith('.docx')) setFileFormat('DOCX');
     else if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) setFileFormat('JPG');
+
+    setIsReading(true);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setFileUrl(e.target?.result as string);
+      setIsReading(false);
+    };
+    reader.onerror = () => {
+      setIsReading(false);
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fileName.trim()) return;
+    if (!fileName.trim() || !fileUrl || isReading) return;
 
     onUpload({
       documentType,
@@ -64,6 +80,7 @@ export const ApplicationDocumentUploadModal: React.FC<ApplicationDocumentUploadM
       fileName,
       fileFormat,
       fileSizeKb,
+      fileUrl,
       isMandatory,
       notes,
     });
@@ -228,10 +245,10 @@ export const ApplicationDocumentUploadModal: React.FC<ApplicationDocumentUploadM
           </button>
           <button
             type="submit"
-            disabled={!fileName.trim()}
+            disabled={!fileName.trim() || !fileUrl || isReading}
             className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl shadow-md shadow-blue-500/20"
           >
-            Attach Document
+            {isReading ? 'Reading file...' : 'Attach Document'}
           </button>
         </div>
       </form>

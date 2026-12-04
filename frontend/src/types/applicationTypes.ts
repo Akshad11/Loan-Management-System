@@ -129,6 +129,7 @@ export interface ApplicationDocumentRecord {
   fileName?: string;
   fileFormat?: 'PDF' | 'JPG' | 'PNG' | 'DOCX' | 'TIFF' | string;
   fileSizeKb?: number;
+  fileUrl?: string;
   status: ApplicationDocumentStatus;
   isMandatory: boolean;
   uploadedAt?: string;

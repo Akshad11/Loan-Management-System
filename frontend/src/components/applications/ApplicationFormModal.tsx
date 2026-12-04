@@ -21,6 +21,7 @@ import {
 } from '../../types/applicationTypes';
 import { CustomerRecord, Branch } from '../../types';
 import { formatCurrencyINR } from '../../utils/formatters';
+import { useAuth } from '../../services/authContext';
 
 interface ApplicationFormModalProps {
   isOpen: boolean;
@@ -43,6 +44,7 @@ interface ApplicationFormModalProps {
   branches: Branch[];
   editingApplication?: LoanApplicationRecord | null;
   initialCustomerId?: string;
+  currentUser?: string;
 }
 
 export const ApplicationFormModal: React.FC<ApplicationFormModalProps> = ({
@@ -54,8 +56,11 @@ export const ApplicationFormModal: React.FC<ApplicationFormModalProps> = ({
   branches,
   editingApplication,
   initialCustomerId,
+  currentUser,
 }) => {
+  const { user } = useAuth();
   const isEdit = !!editingApplication;
+  const activeOfficer = currentUser || user?.name || '';
 
   // Selected customer
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>(
@@ -91,7 +96,7 @@ export const ApplicationFormModal: React.FC<ApplicationFormModalProps> = ({
     editingApplication?.branchId || branches[0]?.id || ''
   );
   const [loanOfficer, setLoanOfficer] = useState<string>(
-    editingApplication?.loanOfficer || 'Siddharth Rao'
+    editingApplication?.loanOfficer || activeOfficer
   );
   const [notes, setNotes] = useState<string>(editingApplication?.notes || '');
   const [isValidationPopupOpen, setIsValidationPopupOpen] = useState<boolean>(false);
@@ -111,11 +116,12 @@ export const ApplicationFormModal: React.FC<ApplicationFormModalProps> = ({
       setLoanOfficer(editingApplication.loanOfficer);
       setNotes(editingApplication.notes || '');
     } else {
+      setLoanOfficer(activeOfficer);
       if (initialCustomerId) {
         setSelectedCustomerId(initialCustomerId);
       }
     }
-  }, [editingApplication, initialCustomerId, isOpen]);
+  }, [editingApplication, initialCustomerId, isOpen, activeOfficer]);
 
   // Current customer profile
   const currentCustomer = useMemo(() => {
@@ -319,11 +325,10 @@ export const ApplicationFormModal: React.FC<ApplicationFormModalProps> = ({
                 <div
                   key={prod.code}
                   onClick={() => handleProductChange(prod.code)}
-                  className={`p-3 rounded-lg border cursor-pointer transition-all ${
-                    isSelected
-                      ? 'border-slate-900 bg-white ring-1 ring-slate-900 shadow-sm'
-                      : 'border-slate-200 bg-white/60 hover:bg-white hover:border-slate-300'
-                  }`}
+                  className={`p-3 rounded-lg border cursor-pointer transition-all ${isSelected
+                    ? 'border-slate-900 bg-white ring-1 ring-slate-900 shadow-sm'
+                    : 'border-slate-200 bg-white/60 hover:bg-white hover:border-slate-300'
+                    }`}
                 >
                   <div className="flex items-start justify-between">
                     <div>

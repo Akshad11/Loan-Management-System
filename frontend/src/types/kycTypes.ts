@@ -141,6 +141,7 @@ export interface DocumentItem {
     confidenceScore: number; // 0-100
   };
   tamperScore?: number; // 0-100 (0 = clean, >50 = suspicious)
+  fileUrl?: string;
   previewUrl?: string;
   downloadCount: number;
 }

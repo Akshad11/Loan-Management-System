@@ -18,6 +18,9 @@ import {
   Clock,
   Sparkles,
   Layers,
+  Eye,
+  Download,
+  X,
 } from 'lucide-react';
 import {
   FormSchemaDefinition,
@@ -55,6 +58,8 @@ const FormFileUploadControl: React.FC<FormFileUploadControlProps> = ({
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [fileDataUrl, setFileDataUrl] = useState<string>('');
 
   const fileName = typeof value === 'string' ? value : value?.name || '';
   const hasFile = Boolean(fileName && fileName.trim().length > 0);
@@ -70,6 +75,11 @@ const FormFileUploadControl: React.FC<FormFileUploadControlProps> = ({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        setFileDataUrl(ev.target?.result as string);
+      };
+      reader.readAsDataURL(file);
       onFileSelect(file.name);
     }
     e.target.value = '';
@@ -81,6 +91,11 @@ const FormFileUploadControl: React.FC<FormFileUploadControlProps> = ({
     if (readOnly) return;
     const file = e.dataTransfer.files?.[0];
     if (file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        setFileDataUrl(ev.target?.result as string);
+      };
+      reader.readAsDataURL(file);
       onFileSelect(file.name);
     }
   };
@@ -157,7 +172,94 @@ const FormFileUploadControl: React.FC<FormFileUploadControlProps> = ({
               </button>
             </div>
           )}
+          <div className="flex items-center space-x-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:text-blue-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition-all shadow-xs flex items-center space-x-1"
+              title="View or preview this file"
+            >
+              <Eye className="w-3 h-3 text-slate-500" />
+              <span>View</span>
+            </button>
+            {!readOnly && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => inputRef.current?.click()}
+                  className="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:text-blue-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition-all shadow-xs flex items-center space-x-1"
+                  title="Change or replace this file"
+                >
+                  <RefreshCw className="w-3 h-3 text-slate-500" />
+                  <span>Replace</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onFileRemove}
+                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-100/50 rounded-xl transition-colors"
+                  title="Remove uploaded document"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </>
+            )}
+          </div>
         </div>
+
+        {/* In-place Document Viewer Modal */}
+        {previewOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+              <div className="flex items-center justify-between p-4 border-b border-slate-200 bg-slate-50">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-blue-600" />
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">{field.label}</h3>
+                    <p className="text-xs text-slate-500 font-mono">{fileName}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setPreviewOpen(false)}
+                  className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-200"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="p-6 overflow-y-auto flex-1 bg-slate-100 flex items-center justify-center min-h-[300px]">
+                {fileDataUrl && fileDataUrl.startsWith('data:image') ? (
+                  <img src={fileDataUrl} alt={fileName} className="max-h-[60vh] object-contain rounded-lg shadow-md" />
+                ) : fileDataUrl && fileDataUrl.startsWith('data:application/pdf') ? (
+                  <iframe src={fileDataUrl} title={fileName} className="w-full h-[60vh] rounded-lg border border-slate-300 bg-white" />
+                ) : (
+                  <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm text-center max-w-md w-full space-y-2">
+                    <FileText className="w-12 h-12 text-blue-500 mx-auto" />
+                    <h4 className="font-bold text-slate-900 text-sm">{fileName}</h4>
+                    <span className="text-xs text-slate-500 font-mono block">Format: {fileExt}</span>
+                    <p className="text-xs text-emerald-700 font-medium">Document attached to this field and registered.</p>
+                  </div>
+                )}
+              </div>
+              <div className="p-4 border-t border-slate-200 bg-slate-50 flex justify-between items-center">
+                {fileDataUrl ? (
+                  <a
+                    href={fileDataUrl}
+                    download={fileName}
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Download File
+                  </a>
+                ) : <div />}
+                <button
+                  onClick={() => setPreviewOpen(false)}
+                  className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <input
           ref={inputRef}

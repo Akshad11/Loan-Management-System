@@ -42,6 +42,7 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({
     product.activeFormVersion?.schemaJson || HOME_LOAN_FORM_SCHEMA
   );
   const [activePageIndex, setActivePageIndex] = useState<number>(0);
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
   const [selectedField, setSelectedField] = useState<FormFieldDefinition | null>(null);
   const [isPreviewMode, setIsPreviewMode] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -62,6 +63,18 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({
     }
   }, [product]);
 
+  // Keep active section in sync when switching pages or updating schema
+  useEffect(() => {
+    const activePage = schema.pages[activePageIndex];
+    if (activePage && activePage.sections && activePage.sections.length > 0) {
+      if (!activeSectionId || !activePage.sections.some((s) => s.id === activeSectionId)) {
+        setActiveSectionId(activePage.sections[0].id);
+      }
+    } else {
+      setActiveSectionId(null);
+    }
+  }, [activePageIndex, schema.pages, activeSectionId]);
+
   if (!isOpen) return null;
 
   // Flatten all field IDs across pages for dependency picker
@@ -74,6 +87,7 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({
   // Handlers for Pages
   const handleAddPage = () => {
     const newPageNum = schema.pages.length + 1;
+    const newSecId = `sec_${Date.now()}`;
     const newPage = {
       id: `page_${Date.now()}`,
       pageNumber: newPageNum,
@@ -81,7 +95,7 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({
       description: 'Section description',
       sections: [
         {
-          id: `sec_${Date.now()}`,
+          id: newSecId,
           title: 'General Information',
           columns: 2,
           fields: [],
@@ -91,6 +105,7 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({
 
     setSchema((prev) => ({ ...prev, pages: [...prev.pages, newPage] }));
     setActivePageIndex(schema.pages.length);
+    setActiveSectionId(newSecId);
   };
 
   const handleDeletePage = (pageIdx: number) => {
@@ -103,13 +118,61 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({
   const handleUpdatePageTitle = (pageIdx: number, title: string) => {
     const pages = [...schema.pages];
     if (pages[pageIdx]) {
-      pages[pageIdx].title = title;
+      pages[pageIdx] = { ...pages[pageIdx], title };
       setSchema((prev) => ({ ...prev, pages }));
     }
   };
 
+  const handleUpdatePageDescription = (pageIdx: number, description: string) => {
+    const pages = [...schema.pages];
+    if (pages[pageIdx]) {
+      pages[pageIdx] = { ...pages[pageIdx], description };
+      setSchema((prev) => ({ ...prev, pages }));
+    }
+  };
+
+  // Handlers for Sections
+  const handleAddSection = (pageIdx: number) => {
+    const pages = [...schema.pages];
+    const page = pages[pageIdx];
+    if (!page) return;
+
+    const newSecNum = (page.sections?.length || 0) + 1;
+    const newSecId = `sec_${Date.now()}`;
+    const newSec = {
+      id: newSecId,
+      title: `Section ${newSecNum}`,
+      columns: 2,
+      fields: [],
+    };
+
+    if (!page.sections) page.sections = [];
+    page.sections.push(newSec);
+    setSchema((prev) => ({ ...prev, pages }));
+    setActiveSectionId(newSecId);
+  };
+
+  const handleUpdateSectionTitle = (pageIdx: number, secIdx: number, title: string) => {
+    const pages = [...schema.pages];
+    const page = pages[pageIdx];
+    if (page?.sections?.[secIdx]) {
+      page.sections[secIdx].title = title;
+      setSchema((prev) => ({ ...prev, pages }));
+    }
+  };
+
+  const handleDeleteSection = (pageIdx: number, secIdx: number) => {
+    const pages = [...schema.pages];
+    const page = pages[pageIdx];
+    if (!page || (page.sections?.length || 0) <= 1) return;
+
+    page.sections.splice(secIdx, 1);
+    setSchema((prev) => ({ ...prev, pages }));
+    setActiveSectionId(page.sections[0]?.id || null);
+  };
+
   // Handlers for Fields
-  const handleAddField = (type: FieldType) => {
+  const handleAddField = (type: FieldType, targetSectionId?: string) => {
     const activePage = schema.pages[activePageIndex];
     if (!activePage) return;
 
@@ -125,15 +188,28 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({
     };
 
     const pages = [...schema.pages];
-    const targetSection = pages[activePageIndex].sections[0] || {
-      id: `sec_${Date.now()}`,
-      title: 'Section',
-      columns: 2,
-      fields: [],
-    };
+    const page = pages[activePageIndex];
+    if (!page.sections || page.sections.length === 0) {
+      const initSecId = `sec_${Date.now()}`;
+      page.sections = [
+        {
+          id: initSecId,
+          title: 'General Information',
+          columns: 2,
+          fields: [],
+        },
+      ];
+    }
 
-    targetSection.fields.push(newField);
-    pages[activePageIndex].sections[0] = targetSection;
+    // Determine target section
+    const secIdToUse = targetSectionId || activeSectionId;
+    let targetSectionIndex = page.sections.findIndex((s) => s.id === secIdToUse);
+    if (targetSectionIndex === -1) {
+      targetSectionIndex = 0;
+    }
+
+    page.sections[targetSectionIndex].fields.push(newField);
+    setActiveSectionId(page.sections[targetSectionIndex].id);
 
     setSchema((prev) => ({ ...prev, pages }));
     setSelectedField(newField);
@@ -172,25 +248,49 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({
       label: `${field.label} (Copy)`,
     };
     const pages = [...schema.pages];
-    pages[activePageIndex].sections[0].fields.push(cloned);
+    const page = pages[activePageIndex];
+    if (!page) return;
+
+    let found = false;
+    for (const sec of page.sections) {
+      const idx = sec.fields.findIndex((f) => f.id === field.id);
+      if (idx !== -1) {
+        sec.fields.splice(idx + 1, 0, cloneOrDuplicate(cloned));
+        setActiveSectionId(sec.id);
+        found = true;
+        break;
+      }
+    }
+
+    if (!found && page.sections.length > 0) {
+      page.sections[0].fields.push(cloned);
+    }
+
     setSchema((prev) => ({ ...prev, pages }));
     setSelectedField(cloned);
   };
 
+  function cloneOrDuplicate(item: FormFieldDefinition): FormFieldDefinition {
+    return item;
+  }
+
   const handleMoveField = (fieldId: string, direction: 'UP' | 'DOWN') => {
     const pages = [...schema.pages];
-    const sec = pages[activePageIndex].sections[0];
-    if (!sec) return;
+    const page = pages[activePageIndex];
+    if (!page) return;
 
-    const idx = sec.fields.findIndex((f) => f.id === fieldId);
-    if (idx === -1) return;
-
-    const targetIdx = direction === 'UP' ? idx - 1 : idx + 1;
-    if (targetIdx < 0 || targetIdx >= sec.fields.length) return;
-
-    const temp = sec.fields[idx];
-    sec.fields[idx] = sec.fields[targetIdx];
-    sec.fields[targetIdx] = temp;
+    for (const sec of page.sections) {
+      const idx = sec.fields.findIndex((f) => f.id === fieldId);
+      if (idx !== -1) {
+        const targetIdx = direction === 'UP' ? idx - 1 : idx + 1;
+        if (targetIdx >= 0 && targetIdx < sec.fields.length) {
+          const temp = sec.fields[idx];
+          sec.fields[idx] = sec.fields[targetIdx];
+          sec.fields[targetIdx] = temp;
+        }
+        break;
+      }
+    }
 
     setSchema((prev) => ({ ...prev, pages }));
   };
@@ -360,15 +460,25 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({
           <FormCanvas
             schema={schema}
             activePageIndex={activePageIndex}
+            activeSectionId={activeSectionId}
             selectedFieldId={selectedField?.id || null}
             onSelectPage={setActivePageIndex}
             onAddPage={handleAddPage}
             onDeletePage={handleDeletePage}
             onUpdatePageTitle={handleUpdatePageTitle}
-            onSelectField={setSelectedField}
+            onUpdatePageDescription={handleUpdatePageDescription}
+            onSelectSection={setActiveSectionId}
+            onAddSection={handleAddSection}
+            onUpdateSectionTitle={handleUpdateSectionTitle}
+            onDeleteSection={handleDeleteSection}
+            onSelectField={(field, secId) => {
+              setSelectedField(field);
+              setActiveSectionId(secId);
+            }}
             onDeleteField={handleDeleteField}
             onDuplicateField={handleDuplicateField}
             onMoveField={handleMoveField}
+            onAddFieldToSection={(secId, type) => handleAddField(type || 'TEXT', secId)}
           />
 
           {/* Right: Field Properties Inspector */}

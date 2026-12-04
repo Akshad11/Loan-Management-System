@@ -961,6 +961,7 @@ class MockLMSStore {
       fileName: string;
       fileFormat: 'PDF' | 'JPG' | 'PNG' | 'DOCX';
       fileSizeKb: number;
+      fileUrl?: string;
       isMandatory?: boolean;
       notes?: string;
       uploadedBy?: string;

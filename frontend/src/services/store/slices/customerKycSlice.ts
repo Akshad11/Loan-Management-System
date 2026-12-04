@@ -865,6 +865,8 @@ export function uploadDocument(
     fileName: string;
     fileFormat: 'PDF' | 'JPG' | 'PNG' | 'TIFF';
     fileSizeKb: number;
+    fileUrl?: string;
+    previewUrl?: string;
     uploadedBy: string;
     uploadedByRole: string;
     issuedDate?: string;
@@ -953,6 +955,8 @@ export function uploadDocument(
     fileName: docData.fileName,
     fileFormat: docData.fileFormat,
     fileSizeKb: docData.fileSizeKb,
+    fileUrl: docData.fileUrl || docData.previewUrl,
+    previewUrl: docData.previewUrl || docData.fileUrl,
     uploadedAt: formattedTimestamp,
     uploadedBy: docData.uploadedBy,
     uploadedByRole: docData.uploadedByRole,
@@ -998,6 +1002,7 @@ export function uploadDocument(
     fileName: newDoc.fileName,
     fileFormat: newDoc.fileFormat,
     fileSizeKb: newDoc.fileSizeKb,
+    fileUrl: newDoc.fileUrl,
     status: newDoc.status,
     uploadedAt: new Date().toISOString(),
     uploadedBy: newDoc.uploadedBy,

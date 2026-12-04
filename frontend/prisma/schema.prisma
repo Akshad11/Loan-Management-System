@@ -283,6 +283,7 @@ model DocumentItem {
   title          String
   category       String
   documentType   String
+  fileName       String?
   fileFormat     String    @default("PDF")
   fileSizeKb     Int       @default(0)
   fileUrl        String?
@@ -559,6 +560,7 @@ model ApplicationDocument {
   fileName        String?
   fileFormat      String?         @default("PDF")
   fileSizeKb      Int?            @default(0)
+  fileUrl         String?
   status          String          @default("UPLOADED") // REQUIRED, PENDING, UPLOADED, UNDER_REVIEW, VERIFIED, REJECTED, EXPIRED
   isMandatory     Boolean         @default(true)
   applicantId     String?

@@ -25,6 +25,7 @@ import {
   SubmissionDeclarationState,
 } from '../../types/applicationTypes';
 import { formatCurrencyINR } from '../../utils/formatters';
+import { useAuth } from '../../services/authContext';
 
 interface ApplicationsViewProps {
   onNavigateToCustomer?: (customerId: string) => void;
@@ -33,6 +34,7 @@ interface ApplicationsViewProps {
 export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
   onNavigateToCustomer,
 }) => {
+  const { user } = useAuth();
   const {
     applications,
     loanProductsConfig,
@@ -321,13 +323,17 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
             if (editingApplication) {
               updateApplication(editingApplication.id, data);
             } else {
-              createApplication(data);
+              createApplication({
+                ...data,
+                createdBy: user?.name || data.loanOfficer,
+              });
             }
           }}
           products={loanProductsConfig}
           customers={customers}
           branches={branches}
           editingApplication={editingApplication}
+          currentUser={user?.name || ''}
         />
       )}
 
@@ -349,10 +355,19 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
           onRemoveCoApplicant={(appId, coAppId) => removeCoApplicant(appId, coAppId)}
           onAddGuarantor={(appId, payload) => addGuarantor(appId, payload)}
           onRemoveGuarantor={(appId, guarId) => removeGuarantor(appId, guarId)}
-          onUploadDocument={(appId, payload) => uploadApplicationDocument(appId, payload)}
+          onUploadDocument={(appId, payload) =>
+            uploadApplicationDocument(appId, {
+              ...payload,
+              uploadedBy: user?.name || 'Loan Officer',
+            })
+          }
           onLinkKycDocument={(appId, docType, vaultDocId) => linkCustomerKycDocument(appId, docType, vaultDocId)}
-          onVerifyDocument={(appId, docId, notes) => verifyApplicationDocument(appId, docId, 'Anita Deshmukh', notes || '')}
-          onRejectDocument={(appId, docId, reason) => rejectApplicationDocument(appId, docId, 'Anita Deshmukh', reason)}
+          onVerifyDocument={(appId, docId, notes) =>
+            verifyApplicationDocument(appId, docId, user?.name || 'Loan Officer', notes || '')
+          }
+          onRejectDocument={(appId, docId, reason) =>
+            rejectApplicationDocument(appId, docId, user?.name || 'Loan Officer', reason)
+          }
           onRemoveDocument={(appId, docId) => removeApplicationDocument(appId, docId)}
           onSubmitApplication={(appId, declarations) => {
             submitApplication(appId, declarations);

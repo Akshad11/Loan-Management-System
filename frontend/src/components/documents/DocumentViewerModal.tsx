@@ -50,6 +50,8 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
 
   if (!isOpen || !document) return null;
 
+  const actualUrl = (document as any).fileUrl || document.previewUrl;
+
   const handleZoomIn = () => setZoomLevel((prev) => Math.min(prev + 25, 200));
   const handleZoomOut = () => setZoomLevel((prev) => Math.max(prev - 25, 50));
   const handleRotate = () => setRotation((prev) => (prev + 90) % 360);
@@ -96,6 +98,17 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
+            {actualUrl && (
+              <a
+                href={actualUrl}
+                download={document.fileName || `${document.documentType}.pdf`}
+                className="px-2.5 py-1 text-slate-700 hover:text-blue-700 bg-white hover:bg-slate-50 border border-slate-300 rounded flex items-center gap-1 font-bold text-xs shadow-xs"
+                title="Download Document"
+              >
+                <Download className="w-3.5 h-3.5 text-blue-600" />
+                Download
+              </a>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -179,73 +192,83 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
         {/* Modal Main Body */}
         <div className="p-4 overflow-y-auto flex-1 bg-slate-50/50">
           {activeTab === 'PREVIEW' && (
-            <div className="flex flex-col items-center justify-center p-6 bg-slate-900 rounded border border-slate-800 min-h-[380px] overflow-hidden">
-              <div
-                style={{
-                  transform: `scale(${zoomLevel / 100}) rotate(${rotation}deg)`,
-                  transition: 'transform 0.15s ease',
-                }}
-                className="bg-white text-slate-900 rounded shadow-2xl p-8 max-w-lg w-full border border-slate-200 flex flex-col space-y-4"
-              >
-                {/* Simulated Document Certificate Representation */}
-                <div className="flex items-center justify-between border-b-2 border-slate-800 pb-3">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-6 h-6 text-slate-800" />
-                    <div>
-                      <div className="font-bold text-xs uppercase tracking-wider text-slate-900">
-                        {document.category.replace('_', ' ')}
+            <div className="flex flex-col items-center justify-center p-6 bg-slate-900 rounded border border-slate-800 min-h-[420px] overflow-hidden">
+              {actualUrl && (actualUrl.startsWith('data:image') || ['JPG', 'PNG', 'TIFF'].includes(document.fileFormat)) ? (
+                <div
+                  style={{
+                    transform: `scale(${zoomLevel / 100}) rotate(${rotation}deg)`,
+                    transition: 'transform 0.15s ease',
+                  }}
+                  className="flex items-center justify-center"
+                >
+                  <img
+                    src={actualUrl}
+                    alt={document.documentTitle}
+                    className="max-h-[60vh] max-w-full object-contain rounded shadow-2xl border border-slate-700 bg-white"
+                  />
+                </div>
+              ) : actualUrl && (actualUrl.startsWith('data:application/pdf') || document.fileFormat === 'PDF') ? (
+                <iframe
+                  src={actualUrl}
+                  title={document.documentTitle}
+                  className="w-full h-[60vh] rounded border border-slate-700 bg-white"
+                />
+              ) : (
+                <div
+                  style={{
+                    transform: `scale(${zoomLevel / 100}) rotate(${rotation}deg)`,
+                    transition: 'transform 0.15s ease',
+                  }}
+                  className="bg-white text-slate-900 rounded-xl shadow-2xl p-6 max-w-lg w-full border border-slate-200 flex flex-col space-y-4"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-5 h-5 text-blue-600" />
+                      <div>
+                        <div className="font-bold text-xs uppercase tracking-wider text-slate-900">
+                          {document.category ? document.category.replace(/_/g, ' ') : 'DOCUMENT'}
+                        </div>
+                        <div className="text-[10px] text-slate-500 font-mono">
+                          REF: {document.id}
+                        </div>
                       </div>
-                      <div className="text-[10px] text-slate-500 font-mono">
-                        REF: {document.id}
+                    </div>
+                    <DocumentStatusBadge status={document.status} size="sm" />
+                  </div>
+
+                  <div className="space-y-2.5 py-1">
+                    <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+                      <span className="text-[10px] text-slate-500 uppercase font-semibold">Document Title</span>
+                      <p className="font-bold text-slate-900 text-xs mt-0.5">{document.documentTitle}</p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="p-2 bg-slate-50 border border-slate-200 rounded-lg">
+                        <span className="text-[10px] text-slate-500 uppercase font-semibold">Borrower</span>
+                        <p className="font-semibold text-slate-900 text-xs mt-0.5">{document.customerName}</p>
+                      </div>
+                      <div className="p-2 bg-slate-50 border border-slate-200 rounded-lg">
+                        <span className="text-[10px] text-slate-500 uppercase font-semibold">File Format / Size</span>
+                        <p className="font-mono font-semibold text-slate-900 text-xs mt-0.5">
+                          {document.fileFormat} • {document.fileSizeKb ? `${document.fileSizeKb} KB` : 'Attached'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs flex items-start gap-2">
+                      <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-bold">No digital preview available</p>
+                        <p className="text-[11px] text-amber-800 mt-0.5">
+                          {document.fileName
+                            ? `File "${document.fileName}" is registered in catalog without cached data URL.`
+                            : 'This document requirement is listed in the checklist but no file has been attached yet.'}
+                        </p>
                       </div>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <span className="text-[10px] font-mono text-slate-500 block">SECURE ENCLAVE</span>
-                    <span className="font-bold text-slate-900 text-xs">GOVT / BANK SPECIMEN</span>
-                  </div>
                 </div>
-
-                <div className="space-y-2.5 py-2">
-                  <div className="p-2.5 bg-slate-50 border border-slate-200 rounded">
-                    <span className="text-[10px] text-slate-500 uppercase font-semibold">Document Title</span>
-                    <p className="font-bold text-slate-900 text-xs mt-0.5">{document.documentTitle}</p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="p-2 bg-slate-50 border border-slate-200 rounded">
-                      <span className="text-[10px] text-slate-500 uppercase font-semibold">Borrower Name</span>
-                      <p className="font-semibold text-slate-900 text-xs mt-0.5">{document.customerName}</p>
-                    </div>
-                    <div className="p-2 bg-slate-50 border border-slate-200 rounded">
-                      <span className="text-[10px] text-slate-500 uppercase font-semibold">Masked Number</span>
-                      <p className="font-mono font-bold text-slate-900 text-xs mt-0.5">
-                        {document.documentNumberMasked || 'N/A'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="p-2 bg-slate-50 border border-slate-200 rounded">
-                      <span className="text-[10px] text-slate-500 uppercase font-semibold">Validity State</span>
-                      <p className="font-semibold text-slate-900 text-xs mt-0.5">
-                        {document.isLifetimeValid ? 'Permanent / Lifetime' : `Expires: ${document.expiryDate || 'N/A'}`}
-                      </p>
-                    </div>
-                    <div className="p-2 bg-slate-50 border border-slate-200 rounded">
-                      <span className="text-[10px] text-slate-500 uppercase font-semibold">Tamper Audit</span>
-                      <p className="font-mono font-bold text-emerald-700 text-xs mt-0.5">
-                        Score: {document.tamperScore}% (Clean)
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-400 font-mono">
-                  <span>SHA256: 8f4b...199a</span>
-                  <span>DIGITALLY WATERMARKED</span>
-                </div>
-              </div>
+              )}
             </div>
           )}
 

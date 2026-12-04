@@ -24,6 +24,8 @@ interface DocumentUploadModalProps {
     fileName: string;
     fileFormat: 'PDF' | 'JPG' | 'PNG' | 'TIFF';
     fileSizeKb: number;
+    fileUrl?: string;
+    previewUrl?: string;
     uploadedBy: string;
     uploadedByRole: string;
     issuedDate?: string;
@@ -44,12 +46,14 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
   const [documentType, setDocumentType] = useState('PAN_CARD');
   const [documentTitle, setDocumentTitle] = useState('Permanent Account Number (PAN) Card');
   const [documentNumberMasked, setDocumentNumberMasked] = useState(customer.panMasked || '');
-  const [fileName, setFileName] = useState('PAN_CARD_SCAN.pdf');
+  const [fileName, setFileName] = useState('');
   const [fileFormat, setFileFormat] = useState<'PDF' | 'JPG' | 'PNG' | 'TIFF'>('PDF');
-  const [fileSizeKb, setFileSizeKb] = useState(780);
+  const [fileSizeKb, setFileSizeKb] = useState(0);
+  const [fileUrl, setFileUrl] = useState('');
   const [isLifetimeValid, setIsLifetimeValid] = useState(true);
-  const [issuedDate, setIssuedDate] = useState('2022-01-15');
+  const [issuedDate, setIssuedDate] = useState('');
   const [expiryDate, setExpiryDate] = useState('');
+  const [isReading, setIsReading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -61,39 +65,54 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
       setDocumentType('PAN_CARD');
       setDocumentTitle('Permanent Account Number (PAN) Card');
       setIsLifetimeValid(true);
+      setExpiryDate('');
     } else if (newCat === 'ADDRESS_PROOF') {
       setDocumentType('AADHAAR_CARD');
       setDocumentTitle('Aadhaar Card (UIDAI e-KYC)');
       setIsLifetimeValid(true);
+      setExpiryDate('');
     } else if (newCat === 'INCOME_PROOF') {
       setDocumentType('SALARY_SLIPS');
       setDocumentTitle('Recent Salary Slips (Last 3 Months)');
       setIsLifetimeValid(false);
-      setExpiryDate('2025-06-30');
+      setExpiryDate('');
     } else if (newCat === 'BANKING_PROOF') {
       setDocumentType('BANK_STATEMENT');
       setDocumentTitle('Bank Statement (6 Months)');
       setIsLifetimeValid(false);
-      setExpiryDate('2025-08-30');
+      setExpiryDate('');
     } else if (newCat === 'BUSINESS_INCORPORATION') {
       setDocumentType('GST_UDYAM_CERTIFICATE');
       setDocumentTitle('GST Registration & Udyam MSME Certificate');
       setIsLifetimeValid(true);
+      setExpiryDate('');
     } else if (newCat === 'COLLATERAL_PROPERTY') {
       setDocumentType('TITLE_DEED_NOC');
       setDocumentTitle('Property Title Deed & Non-Encumbrance Certificate');
       setIsLifetimeValid(true);
+      setExpiryDate('');
     }
   };
 
   const handleRealFilePicked = (file: File) => {
     setFileName(file.name);
-    setFileSizeKb(Math.round(file.size / 1024) || 640);
+    setFileSizeKb(Math.round(file.size / 1024) || 1);
     const lower = file.name.toLowerCase();
     if (lower.endsWith('.pdf')) setFileFormat('PDF');
     else if (lower.endsWith('.png')) setFileFormat('PNG');
     else if (lower.endsWith('.tiff') || lower.endsWith('.tif')) setFileFormat('TIFF');
     else if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) setFileFormat('JPG');
+
+    setIsReading(true);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setFileUrl(e.target?.result as string);
+      setIsReading(false);
+    };
+    reader.onerror = () => {
+      setIsReading(false);
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSimulatedDrop = (e: React.DragEvent) => {
@@ -106,14 +125,17 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!fileName.trim() || !fileUrl || isReading) return;
     onUpload({
       category,
       documentType,
       documentTitle,
       documentNumberMasked,
-      fileName: fileName || 'DOCUMENT_SCAN.pdf',
+      fileName,
       fileFormat,
-      fileSizeKb: fileSizeKb || 550,
+      fileSizeKb,
+      fileUrl,
+      previewUrl: fileUrl,
       uploadedBy: currentUser,
       uploadedByRole: 'Operations Officer',
       issuedDate: issuedDate || undefined,
@@ -348,9 +370,10 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded shadow-xs"
+                disabled={!fileName.trim() || !fileUrl || isReading}
+                className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold rounded shadow-xs"
               >
-                Upload & Register Document
+                {isReading ? 'Reading file...' : 'Upload & Register Document'}
               </button>
             </div>
           </div>
