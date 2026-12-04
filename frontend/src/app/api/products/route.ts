@@ -12,27 +12,43 @@ export async function GET(request: Request) {
 
     const products = await prisma.loanProduct.findMany({
       orderBy: { name: 'asc' },
+      include: {
+        formTemplates: {
+          include: {
+            versions: {
+              where: { status: 'PUBLISHED' },
+              orderBy: { versionNumber: 'desc' },
+              take: 1,
+            },
+          },
+        },
+      },
     });
 
-    const formatted = products.map((p) => ({
-      id: p.id,
-      code: p.code,
-      name: p.name,
-      category: p.category,
-      description: p.description,
-      minAmount: Number(p.minAmount),
-      maxAmount: Number(p.maxAmount),
-      minTenureMonths: p.minTenureMonths,
-      maxTenureMonths: p.maxTenureMonths,
-      baseInterestRate: Number(p.baseInterestRate),
-      processingFeePercent: Number(p.processingFeePercent || 1.0),
-      documentationCharges: Number(p.documentationCharges || 750),
-      allowedFrequencies: p.allowedFrequencies,
-      requiredDocumentTypes: p.requiredDocumentTypes || [],
-      status: p.status,
-      createdAt: p.createdAt.toISOString(),
-      updatedAt: p.updatedAt.toISOString(),
-    }));
+    const formatted = products.map((p) => {
+      const activeVersion = p.formTemplates?.[0]?.versions?.[0] || null;
+      return {
+        id: p.id,
+        code: p.code,
+        name: p.name,
+        category: p.category,
+        description: p.description,
+        minAmount: Number(p.minAmount),
+        maxAmount: Number(p.maxAmount),
+        minTenureMonths: p.minTenureMonths,
+        maxTenureMonths: p.maxTenureMonths,
+        baseInterestRate: Number(p.baseInterestRate),
+        processingFeePercent: Number(p.processingFeePercent || 1.0),
+        documentationCharges: Number(p.documentationCharges || 750),
+        allowedFrequencies: p.allowedFrequencies,
+        requiredDocumentTypes: p.requiredDocumentTypes || [],
+        status: p.status,
+        activeFormVersionId: p.activeFormVersionId,
+        activeFormVersion: activeVersion,
+        createdAt: p.createdAt.toISOString(),
+        updatedAt: p.updatedAt.toISOString(),
+      };
+    });
 
     return NextResponse.json(formatted);
   } catch (error: any) {

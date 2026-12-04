@@ -24,6 +24,7 @@ import { FormBuilderModal } from '../form-builder/FormBuilderModal';
 import { formatCurrencyINR } from '../../utils/formatters';
 
 import { useAuth } from '../../services/authContext';
+import { mockLMSStore } from '../../services/mockService';
 
 export const LoanProductsView: React.FC<{ onNavigate?: (mod: string) => void }> = ({ onNavigate }) => {
   const store = useMockLMSStore();
@@ -387,6 +388,7 @@ export const LoanProductsView: React.FC<{ onNavigate?: (mod: string) => void }> 
           currentUser={currentUser}
           onPublishSuccess={() => {
             fetchProducts();
+            mockLMSStore.hydrateFromBackend(true);
             setBuilderProduct(null);
           }}
         />
